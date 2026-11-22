@@ -136,8 +136,36 @@ export function generateEmrSummary(record: PatientRecord): string {
     }
   }
 
-  // ביקורי מעקב בשלב 3
-  if (record.stage3Visits.length > 0) {
+  // יומן ביקורים מאוחד וסיכום הטיפול המלא המעודכן (או תאימות לאחור ל-stage3Visits)
+  if (record.visits && record.visits.length > 0) {
+    lines.push('\n--- יומן ביקורים וסיכום הטיפול המלא לאורך זמן ---');
+    for (const v of record.visits) {
+      lines.push(`• ${v.visitLabel} (${v.visitDate}):`);
+      if (v.fullTreatmentSummary) {
+        const s = v.fullTreatmentSummary;
+        lines.push(`  - פעולה טיפולית: ${s.actionTakenLabelHebrew}`);
+        lines.push(`  - טיפול סיסטמי פעיל: ${s.primarySystemicTitle} | ${s.primarySystemicProductAndSchedule}`);
+        if (s.localGsmSummaries.length > 0) {
+          lines.push(`  - טיפול מקומי ל-GSM: ${s.localGsmSummaries.join(' + ')}`);
+        }
+        if (s.testosteroneSummary) {
+          lines.push(`  - טיפול נלווה ל-HSDD: ${s.testosteroneSummary}`);
+        }
+        if (s.complementarySummaries.length > 0) {
+          lines.push(`  - טיפולים משלימים פעילים: ${s.complementarySummaries.join(' + ')}`);
+        }
+        if (s.requiredTestsAndMonitoring.length > 0) {
+          lines.push(`  - בדיקות להשלמה ומעקב: ${s.requiredTestsAndMonitoring.join(' | ')}`);
+        }
+      }
+      if (v.patientInstructionsFreeText.trim()) {
+        lines.push(`  - דגשים למטופלת: ${v.patientInstructionsFreeText.trim()}`);
+      }
+      for (const n of v.physicianNotes) {
+        lines.push(`  - הערה [${new Date(n.createdAtIso).toLocaleString('he-IL')}]: ${n.text}`);
+      }
+    }
+  } else if (record.stage3Visits.length > 0) {
     lines.push('\n--- שלב 3: מעקב אורכי ---');
     for (const v of record.stage3Visits) {
       lines.push(`ביקור מעקב ${v.visitDate} (חודש ${v.monthsSinceStart} לטיפול):`);

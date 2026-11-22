@@ -1,40 +1,52 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, HelpCircle, Inbox, MessageSquareHeart } from 'lucide-react';
 import { evaluateCompletenessGate } from './clinical-engine/completenessGate';
 import { createInitialRecord, normalizePatientRecord } from './clinical-engine/defaults';
-import { formulateTreatment } from './clinical-engine/treatmentEngine';
 import {
-  LongitudinalVisit,
+  ClinicalVisit,
+  PatientIntakeSubmission,
   PatientRecord,
-  SelectedTreatmentPlan,
   Stage1Data
 } from './clinical-engine/types';
+import {
+  createInitialVisit,
+  evaluateUnifiedVisit,
+  openNextFollowUpVisit,
+  syncRecordFromVisits
+} from './clinical-engine/visitWorkflowEngine';
 import { Header } from './components/layout/Header';
-import { Stepper } from './components/layout/Stepper';
+import { VisitJournalBar } from './components/layout/VisitJournalBar';
+import { ImportPatientIntakeModal } from './components/modals/ImportPatientIntakeModal';
 import { ModuleHModal } from './components/modals/ModuleHModal';
 import { PrintModal } from './components/modals/PrintModal';
 import { QrModal } from './components/modals/QrModal';
 import { Stage1View } from './components/stage1/Stage1View';
-import { Stage2View } from './components/stage2/Stage2View';
-import { Stage3View } from './components/stage3/Stage3View';
+import { FollowUpVisitDataStep } from './components/visit/FollowUpVisitDataStep';
+import { LongitudinalJournalView } from './components/visit/LongitudinalJournalView';
+import { VisitAssessmentAndPlanStep } from './components/visit/VisitAssessmentAndPlanStep';
 import { decryptData, encryptData } from './services/cryptoService';
 
-const DRAFT_STORAGE_KEY = 'menopause_active_draft_v2';
+const DRAFT_STORAGE_KEY = 'menopause_active_draft_v3';
 
 export const App: React.FC = () => {
   const [record, setRecord] = useState<PatientRecord>(() => {
-    const savedV2 = localStorage.getItem(DRAFT_STORAGE_KEY) || localStorage.getItem('menopause_active_draft');
-    if (savedV2) {
+    const saved =
+      localStorage.getItem(DRAFT_STORAGE_KEY) ||
+      localStorage.getItem('menopause_active_draft_v2') ||
+      localStorage.getItem('menopause_active_draft');
+    if (saved) {
       try {
-        return normalizePatientRecord(JSON.parse(savedV2));
+        return syncRecordFromVisits(normalizePatientRecord(JSON.parse(saved)));
       } catch (e) {
         console.error('Failed to parse draft from localStorage', e);
       }
     }
-    return createInitialRecord(false);
+    return syncRecordFromVisits(createInitialRecord(false));
   });
 
   const [isModuleHOpen, setIsModuleHOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [isImportIntakeOpen, setIsImportIntakeOpen] = useState(false);
   const [printModalConfig, setPrintModalConfig] = useState<{
     isOpen: boolean;
     type: 'PATIENT_INSTRUCTIONS' | 'PATIENT_LEAFLET' | 'STAGE3_FOLLOWUP' | 'EMR_SUMMARY';
@@ -44,120 +56,143 @@ export const App: React.FC = () => {
   });
 
   useEffect(() => {
-    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(record));
+    try {
+      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(record));
+    } catch {
+      // ignore storage quota errors
+    }
   }, [record]);
 
-  const gateResult = evaluateCompletenessGate(record.stage1);
-  const isStage1Complete = gateResult.isPassed;
+  const visits = record.visits && record.visits.length > 0 ? record.visits : [createInitialVisit(record.stage1)];
+  const activeVisitIndex = Math.max(
+    0,
+    visits.findIndex((v) => v.visitId === record.activeVisitId)
+  );
+  const activeVisit = visits[activeVisitIndex] || visits[0];
+  const previousVisit = activeVisitIndex > 0 ? visits[activeVisitIndex - 1] : undefined;
+  const baselineVisit = visits[0];
+  const viewMode = record.viewMode || 'VISIT_WORKFLOW';
 
-  // עדכון שדות שלב 1
-  const handleStage1Change = (updated: Partial<Stage1Data>) => {
-    setRecord((prev) => ({
-      ...prev,
-      stage1: { ...prev.stage1, ...updated },
-      lastUpdated: new Date().toISOString()
+  const activeGate = useMemo(
+    () => evaluateCompletenessGate(activeVisit.clinicalData),
+    [activeVisit.clinicalData]
+  );
+
+  const lastVisitGate = useMemo(
+    () => evaluateCompletenessGate(visits[visits.length - 1].clinicalData),
+    [visits]
+  );
+
+  const updateVisitById = (visitId: string, updater: (prevVisit: ClinicalVisit) => ClinicalVisit) => {
+    setRecord((prev) => {
+      const currVisits =
+        prev.visits && prev.visits.length > 0 ? prev.visits : [createInitialVisit(prev.stage1)];
+      const nextVisits = currVisits.map((v) => (v.visitId === visitId ? updater(v) : v));
+      return syncRecordFromVisits({
+        ...prev,
+        visits: nextVisits
+      });
+    });
+  };
+
+  const handleUpdateActiveVisit = (patch: Partial<ClinicalVisit>) => {
+    updateVisitById(activeVisit.visitId, (v) => ({
+      ...v,
+      ...patch
     }));
   };
 
-  // מעבר לשלב 2 וחישוב אופציות הטיפול המתאימות בלבד
-  const handleProceedToStage2 = () => {
-    const recs = formulateTreatment(record.stage1);
-    setRecord((prev) => {
-      const validPrimaryId =
-        prev.selectedPlan?.selectedPrimaryOptionId &&
-        recs.rankedOptions.some((o) => o.id === prev.selectedPlan?.selectedPrimaryOptionId)
-          ? prev.selectedPlan.selectedPrimaryOptionId
-          : recs.rankedOptions[0]?.id || '';
+  const handleVisit1Stage1Change = (updated: Partial<Stage1Data>) => {
+    updateVisitById(activeVisit.visitId, (v) => ({
+      ...v,
+      clinicalData: { ...v.clinicalData, ...updated }
+    }));
+  };
 
-      const defaultSelected: SelectedTreatmentPlan = prev.selectedPlan
-        ? {
-            ...prev.selectedPlan,
-            selectedPrimaryOptionId: validPrimaryId
-          }
-        : {
-            selectedPrimaryOptionId: validPrimaryId,
-            selectedGsmOptionIds: recs.localGsmOptions.filter((l) => l.recommended).map((l) => l.id),
-            includeTestosterone: false,
-            selectionRationaleTags: [],
-            selectionRationaleFreeText: '',
-            stage2PatientInstructionsFreeText: '',
-            selectedAtIso: new Date().toISOString()
-          };
+  const handleProceedToPlanInActiveVisit = () => {
+    updateVisitById(activeVisit.visitId, (v) => {
+      const evalRes = evaluateUnifiedVisit(v, previousVisit, baselineVisit);
       return {
-        ...prev,
-        activeStage: 2,
-        stage2: recs,
-        selectedPlan: defaultSelected,
-        lastUpdated: new Date().toISOString()
+        ...v,
+        activeSubStep: 'ASSESSMENT_AND_PLAN',
+        selectedPlan: v.selectedPlan || evalRes.effectiveSelectedPlan
       };
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // שמירת האופציה שנבחרה, תוספות מקומיות (Multi-Select), טסטוסטרון ונימוק בשלב 2
-  const handleSelectPlan = (plan: SelectedTreatmentPlan) => {
-    setRecord((prev) => ({
-      ...prev,
-      stage2: formulateTreatment(prev.stage1),
-      selectedPlan: plan,
-      lastUpdated: new Date().toISOString()
-    }));
-  };
-
-  const handleAddStage2Note = (text: string) => {
-    setRecord((prev) => ({
-      ...prev,
-      stage2Notes: [
-        ...prev.stage2Notes,
-        {
-          id: `s2note_${Date.now()}`,
-          createdAtIso: new Date().toISOString(),
-          stage: 2,
-          text
-        }
-      ],
-      lastUpdated: new Date().toISOString()
-    }));
-  };
-
-  const handleDeleteStage2Note = (id: string) => {
-    setRecord((prev) => ({
-      ...prev,
-      stage2Notes: prev.stage2Notes.filter((n) => n.id !== id),
-      lastUpdated: new Date().toISOString()
-    }));
-  };
-
-  const handleProceedToStage3 = () => {
+  const handleOpenNewFollowUpVisit = () => {
     setRecord((prev) => {
-      const recs = formulateTreatment(prev.stage1);
-      const ensuredPlan: SelectedTreatmentPlan = prev.selectedPlan || {
-        selectedPrimaryOptionId: recs.rankedOptions[0]?.id || '',
-        selectedGsmOptionIds: recs.localGsmOptions.filter((l) => l.recommended).map((l) => l.id),
-        includeTestosterone: false,
-        selectionRationaleTags: [],
-        selectionRationaleFreeText: '',
-        stage2PatientInstructionsFreeText: '',
-        selectedAtIso: new Date().toISOString()
+      const currVisits =
+        prev.visits && prev.visits.length > 0 ? prev.visits : [createInitialVisit(prev.stage1)];
+      const last = currVisits[currVisits.length - 1];
+      const prevToLast = currVisits.length > 1 ? currVisits[currVisits.length - 2] : undefined;
+      const lastEval = evaluateUnifiedVisit(last, prevToLast, currVisits[0]);
+
+      // וידוא שלביקור הקודם שמורה תוכנית הטיפול הפעילה שלו לפני פתיחת ביקור ההמשך
+      const finalizedLast: ClinicalVisit = {
+        ...last,
+        selectedPlan: last.selectedPlan || lastEval.effectiveSelectedPlan,
+        fullTreatmentSummary: lastEval.fullTreatmentSummary
       };
-      return {
+      const nextVisit = openNextFollowUpVisit(finalizedLast);
+
+      const updatedVisits = [...currVisits.slice(0, -1), finalizedLast, nextVisit];
+      return syncRecordFromVisits({
         ...prev,
-        activeStage: 3,
-        stage2: recs,
-        selectedPlan: ensuredPlan,
-        lastUpdated: new Date().toISOString()
-      };
+        visits: updatedVisits,
+        activeVisitId: nextVisit.visitId,
+        viewMode: 'VISIT_WORKFLOW'
+      });
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleAddLongitudinalVisit = (visit: LongitudinalVisit, switchedPlan?: SelectedTreatmentPlan) => {
-    setRecord((prev) => ({
-      ...prev,
-      selectedPlan: switchedPlan || prev.selectedPlan,
-      stage3Visits: [...prev.stage3Visits, visit],
-      lastUpdated: new Date().toISOString()
-    }));
+  const handleSelectVisit = (visitId: string, subStep?: 'DATA_COLLECTION' | 'ASSESSMENT_AND_PLAN') => {
+    setRecord((prev) => {
+      const currVisits = prev.visits || [];
+      const nextVisits = subStep
+        ? currVisits.map((v) => (v.visitId === visitId ? { ...v, activeSubStep: subStep } : v))
+        : currVisits;
+      return syncRecordFromVisits({
+        ...prev,
+        visits: nextVisits,
+        activeVisitId: visitId,
+        viewMode: 'VISIT_WORKFLOW'
+      });
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleImportPatientSubmission = (
+    submission: PatientIntakeSubmission,
+    asNewPatient: boolean
+  ) => {
+    if (asNewPatient) {
+      const clean = createInitialRecord(true);
+      const firstVisit = createInitialVisit(submission.stage1, {
+        uncertainFields: submission.uncertainFields,
+        patientQuestions: submission.patientAdditionalQuestions
+      });
+      setRecord(
+        syncRecordFromVisits({
+          ...clean,
+          stage1: submission.stage1,
+          visits: [firstVisit],
+          activeVisitId: firstVisit.visitId,
+          viewMode: 'VISIT_WORKFLOW'
+        })
+      );
+    } else {
+      updateVisitById(visits[0].visitId, (v) => ({
+        ...v,
+        clinicalData: submission.stage1,
+        patientUncertainFields: submission.uncertainFields,
+        patientAdditionalQuestions: submission.patientAdditionalQuestions,
+        activeSubStep: 'DATA_COLLECTION'
+      }));
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleExportJson = async () => {
@@ -185,10 +220,7 @@ export const App: React.FC = () => {
       } catch {
         parsed = JSON.parse(text);
       }
-      const normalized = normalizePatientRecord(parsed);
-      if (!normalized.stage2 && normalized.activeStage >= 2) {
-        normalized.stage2 = formulateTreatment(normalized.stage1);
-      }
+      const normalized = syncRecordFromVisits(normalizePatientRecord(parsed));
       setRecord(normalized);
     } catch (err) {
       console.error('Import failed', err);
@@ -197,20 +229,22 @@ export const App: React.FC = () => {
   };
 
   const handleRestoreFromCompressed = (data: any) => {
-    const normalized = normalizePatientRecord(data);
-    if (normalized.selectedPlan || normalized.activeStage >= 2) {
-      normalized.stage2 = formulateTreatment(normalized.stage1);
-    }
+    const normalized = syncRecordFromVisits(normalizePatientRecord(data));
     setRecord(normalized);
   };
 
-  // איפוס מלא של 100% מהשדות ופתיחת תיק מטופלת חדשה עם recordSessionId חדש (המרענן את כל רכיבי הממשק!)
   const handleResetPatient = () => {
     localStorage.removeItem(DRAFT_STORAGE_KEY);
+    localStorage.removeItem('menopause_active_draft_v2');
     localStorage.removeItem('menopause_active_draft');
     const cleanRecord = createInitialRecord(true);
     setRecord(cleanRecord);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const resolveUncertainField = (fieldLabel: string) => {
+    const next = (activeVisit.patientUncertainFields || []).filter((x) => x !== fieldLabel);
+    handleUpdateActiveVisit({ patientUncertainFields: next });
   };
 
   return (
@@ -218,66 +252,143 @@ export const App: React.FC = () => {
       <Header
         record={record}
         onOpenModuleH={() => setIsModuleHOpen(true)}
+        onOpenImportPatientIntake={() => setIsImportIntakeOpen(true)}
         onOpenQr={() => setIsQrModalOpen(true)}
         onExportJson={handleExportJson}
         onImportJson={handleImportJson}
         onResetPatient={handleResetPatient}
       />
 
-      <Stepper
-        activeStage={record.activeStage}
-        isStage1Complete={isStage1Complete}
-        hasStage2Recommendations={Boolean(record.stage2 || record.selectedPlan)}
-        onSelectStage={(stage) => {
-          if (stage >= 2 && !record.stage2) {
-            handleProceedToStage2();
-          } else {
-            setRecord((prev) => ({ ...prev, activeStage: stage }));
-          }
-        }}
+      <VisitJournalBar
+        visits={visits}
+        activeVisitId={activeVisit.visitId}
+        viewMode={viewMode}
+        isCurrentVisitDataComplete={activeGate.isPassed}
+        canOpenNewFollowUpVisit={lastVisitGate.isPassed}
+        onSelectVisit={(id) => handleSelectVisit(id)}
+        onSelectSubStep={(subStep) => handleUpdateActiveVisit({ activeSubStep: subStep })}
+        onOpenNewVisit={handleOpenNewFollowUpVisit}
+        onToggleJournalView={(mode) => setRecord((prev) => ({ ...prev, viewMode: mode }))}
       />
 
       <main className="flex-1">
-        {record.activeStage === 1 && (
-          <Stage1View
-            key={`s1_${record.recordSessionId}`}
-            data={record.stage1}
-            onChange={handleStage1Change}
-            onProceedToStage2={handleProceedToStage2}
+        {viewMode === 'LONGITUDINAL_JOURNAL' ? (
+          <LongitudinalJournalView
+            record={record}
+            visits={visits}
+            onJumpToVisit={(visitId, subStep) => handleSelectVisit(visitId, subStep)}
+            onOpenNewVisit={handleOpenNewFollowUpVisit}
+            onPrintEmrSummary={() =>
+              setPrintModalConfig({ isOpen: true, type: 'EMR_SUMMARY' })
+            }
+          />
+        ) : activeVisit.activeSubStep === 'DATA_COLLECTION' ? (
+          activeVisit.visitNumber === 1 ? (
+            <div>
+              {/* סרגל עליון בביקור #1 לקליטת שאלון המטופלת והצגת פריטים שהמטופלת ביקשה לברר יחד */}
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-3 no-print">
+                <div className="bg-white rounded-2xl border border-teal-200 shadow-sm p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                  <div className="space-y-0.5">
+                    <div className="font-extrabold text-teal-950 text-sm">
+                      ביקור #1 (ביקור ראשון) – איסוף נתונים מלא והערכה ראשונית
+                    </div>
+                    <p className="text-slate-600">
+                      מלאי את הנתונים במהלך המפגש או טעני בלחיצה אחת את השאלון המקדים שהמטופלת שלחה למייל
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsImportIntakeOpen(true)}
+                    className="flex items-center gap-1.5 bg-teal-700 hover:bg-teal-800 text-white font-bold px-4 py-2 rounded-xl shadow-sm transition"
+                  >
+                    <Inbox className="w-4 h-4" />
+                    <span>קליטת שאלון מטופלת / שליחת קישור</span>
+                  </button>
+                </div>
+
+                {/* אם המטופלת סימנה בשאלון המקדים פריטים כ"לא יודעת / נברר בביקור" או כתבה שאלות */}
+                {((activeVisit.patientUncertainFields &&
+                  activeVisit.patientUncertainFields.length > 0) ||
+                  activeVisit.patientAdditionalQuestions) && (
+                  <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-2.5 text-xs">
+                    {activeVisit.patientUncertainFields &&
+                      activeVisit.patientUncertainFields.length > 0 && (
+                        <div>
+                          <div className="font-extrabold text-amber-950 flex items-center gap-1.5 mb-1.5">
+                            <HelpCircle className="w-4 h-4 text-amber-700" />
+                            <span>
+                              סעיפים שהמטופלת סימנה בשאלון המקדים "לא יודעת / נברר יחד בביקור" (לחצי לסגירה לאחר וידוא):
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {activeVisit.patientUncertainFields.map((fld) => (
+                              <button
+                                key={fld}
+                                type="button"
+                                onClick={() => resolveUncertainField(fld)}
+                                className="inline-flex items-center gap-1.5 bg-white hover:bg-emerald-50 border border-amber-300 text-amber-950 px-3 py-1 rounded-full font-semibold transition"
+                              >
+                                <span>{fld}</span>
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                    {activeVisit.patientAdditionalQuestions && (
+                      <div className="flex items-start gap-2 pt-1 text-teal-950">
+                        <MessageSquareHeart className="w-4 h-4 text-teal-700 shrink-0 mt-0.5" />
+                        <div>
+                          <strong>שאלות ונושאים שהמטופלת ביקשה להעלות בביקור: </strong>
+                          <span>{activeVisit.patientAdditionalQuestions}</span>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <Stage1View
+                key={`s1_${record.recordSessionId}_${activeVisit.visitId}`}
+                data={activeVisit.clinicalData}
+                onChange={handleVisit1Stage1Change}
+                onProceedToStage2={handleProceedToPlanInActiveVisit}
+                onPrintPatientInstructions={() =>
+                  setPrintModalConfig({ isOpen: true, type: 'PATIENT_INSTRUCTIONS' })
+                }
+              />
+            </div>
+          ) : (
+            <FollowUpVisitDataStep
+              key={`fu_data_${record.recordSessionId}_${activeVisit.visitId}`}
+              visit={activeVisit}
+              previousVisit={previousVisit || baselineVisit}
+              baselineVisit={baselineVisit}
+              onUpdateVisit={handleUpdateActiveVisit}
+              onProceedToAssessmentAndPlan={handleProceedToPlanInActiveVisit}
+              onPrintPreliminaryTests={() =>
+                setPrintModalConfig({ isOpen: true, type: 'PATIENT_INSTRUCTIONS' })
+              }
+            />
+          )
+        ) : (
+          <VisitAssessmentAndPlanStep
+            key={`plan_${record.recordSessionId}_${activeVisit.visitId}`}
+            record={record}
+            visit={activeVisit}
+            previousVisit={previousVisit}
+            baselineVisit={baselineVisit}
+            onUpdateVisit={handleUpdateActiveVisit}
+            onOpenNewFollowUpVisit={handleOpenNewFollowUpVisit}
+            onOpenLongitudinalJournal={() =>
+              setRecord((prev) => ({ ...prev, viewMode: 'LONGITUDINAL_JOURNAL' }))
+            }
             onPrintPatientInstructions={() =>
-              setPrintModalConfig({ isOpen: true, type: 'PATIENT_INSTRUCTIONS' })
-            }
-          />
-        )}
-
-        {record.activeStage === 2 && (
-          <Stage2View
-            key={`s2_${record.recordSessionId}`}
-            record={record}
-            stage1Data={record.stage1}
-            selectedPlan={record.selectedPlan}
-            stage2Notes={record.stage2Notes}
-            onSelectPlan={handleSelectPlan}
-            onAddStage2Note={handleAddStage2Note}
-            onDeleteStage2Note={handleDeleteStage2Note}
-            onProceedToStage3={handleProceedToStage3}
-            onPrintPatientLeaflet={() =>
-              setPrintModalConfig({ isOpen: true, type: 'PATIENT_LEAFLET' })
-            }
-          />
-        )}
-
-        {record.activeStage === 3 && (
-          <Stage3View
-            key={`s3_${record.recordSessionId}`}
-            record={record}
-            stage1Data={record.stage1}
-            stage2Recs={record.stage2}
-            selectedPlan={record.selectedPlan}
-            visits={record.stage3Visits}
-            onAddVisit={handleAddLongitudinalVisit}
-            onPrintFollowUpSummary={() =>
-              setPrintModalConfig({ isOpen: true, type: 'STAGE3_FOLLOWUP' })
+              setPrintModalConfig({
+                isOpen: true,
+                type: activeVisit.visitNumber === 1 ? 'PATIENT_LEAFLET' : 'STAGE3_FOLLOWUP'
+              })
             }
           />
         )}
@@ -286,13 +397,20 @@ export const App: React.FC = () => {
       <footer className="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 no-print">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div>
-            מערכת קלינית תומכת החלטה לגיל המעבר | ארכיטקטורת <strong>Zero-Server (Client-Side Only)</strong>
+            מערכת קלינית תומכת החלטה לגיל המעבר | יומן ביקורים מאוחד וארכיטקטורת{' '}
+            <strong>Zero-Server (Client-Side Only)</strong>
           </div>
           <div className="text-slate-400">
-            מבוסס על שאלון IMS, מחשבון AHA PREVENT™, הנחיות BMS 2024–2025, Red Whale, ד"ר שקלאי, ד"ר פרייברג וד"ר סרבניק
+            מבוסס על שאלון IMS, מחשבון AHA PREVENT™, הנחיות NICE 2024, BMS 2024–2026, ACOG 2026, Red Whale וההסתדרות הרפואית
           </div>
         </div>
       </footer>
+
+      <ImportPatientIntakeModal
+        isOpen={isImportIntakeOpen}
+        onClose={() => setIsImportIntakeOpen(false)}
+        onImportSubmission={handleImportPatientSubmission}
+      />
 
       <ModuleHModal
         isOpen={isModuleHOpen}

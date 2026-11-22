@@ -591,6 +591,81 @@ export interface LongitudinalVisit {
   timestampedNotes: TimestampedNote[];
 }
 
+export type ChangedDomainKey =
+  | 'SYMPTOMS'
+  | 'VITALS_LIFESTYLE'
+  | 'GYNECOLOGY_CONTRACEPTION'
+  | 'MEDICAL_HISTORY'
+  | 'MEDICATIONS'
+  | 'FAMILY_HISTORY'
+  | 'SCREENING_LABS'
+  | 'PREFERENCES';
+
+export interface PatientIntakeSubmission {
+  version: string;
+  submittedAtIso: string;
+  stage1: Stage1Data;
+  uncertainFields: string[];
+  patientAdditionalQuestions: string;
+}
+
+export interface ClinicalVisitFollowUpContext {
+  monthsSincePreviousVisit: number;
+  monthsSinceTreatmentStart: number;
+  manuallyMarkedChangedDomains: ChangedDomainKey[];
+  changeSummaryNotes: string;
+
+  // בירור תופעות לוואי ודימומים תחת הטיפול מהביקור הקודם
+  reportedSideEffectIds: string[];
+  sideEffectsFreeText: string;
+  veozaAltAstNormal: 'NOT_APPLICABLE' | 'NORMAL' | 'ELEVATED_UNDER_3X' | 'CRITICAL_OVER_3X';
+  hasNewBleeding: boolean;
+  isBleedingHeavyOrProlonged: boolean;
+  hasRecentDoseChangeIn3Months: boolean;
+  tvsThicknessMm?: number;
+  stoppedHrt4WeeksAgoAndResolved?: boolean;
+  bmsEndometrialOverrides?: BmsEndometrialCalculatorOverrides;
+}
+
+export interface ActiveFullTreatmentSummary {
+  actionTakenLabelHebrew: string;
+  primarySystemicOptionId: string;
+  primarySystemicTitle: string;
+  primarySystemicProductAndSchedule: string;
+  localGsmSummaries: string[];
+  testosteroneSummary?: string;
+  complementarySummaries: string[];
+  lifestyleHighlights: string[];
+  requiredTestsAndMonitoring: string[];
+  nextFollowUpMonths: number;
+}
+
+export interface ClinicalVisit {
+  visitId: string;
+  visitNumber: number; // 1 = ביקור ראשון (מקרה פרטי של מעקב ללא ביקור קודם), 2+ = ביקורי מעקב
+  visitDate: string;   // YYYY-MM-DD
+  visitLabel: string;  // למשל: "ביקור #1 – ראשוני", "ביקור #2 – מעקב"
+  activeSubStep: 'DATA_COLLECTION' | 'ASSESSMENT_AND_PLAN';
+
+  // תמונת הנתונים המלאה נכון לביקור זה (בביקור 2+ מאותחלת מהביקור הקודם ומסומנים בה השינויים!)
+  clinicalData: Stage1Data;
+  patientUncertainFields?: string[];
+  patientAdditionalQuestions?: string;
+
+  // הקשר מעקב מול הביקור הקודם (מוגדר בביקור 2+)
+  followUpContext?: ClinicalVisitFollowUpContext;
+
+  // החלטת הטיפול המלאה של הביקור (לאחר העדכון)
+  selectedFollowUpOptionCardId?: string;
+  followUpMedicationAction?: FollowUpMedicationAction;
+  selectedPlan?: SelectedTreatmentPlan;
+  fullTreatmentSummary?: ActiveFullTreatmentSummary;
+
+  // פלט והערות לביקור זה
+  patientInstructionsFreeText: string;
+  physicianNotes: TimestampedNote[];
+}
+
 export interface PatientRecord {
   version: string;
   recordSessionId: string;
@@ -601,4 +676,9 @@ export interface PatientRecord {
   selectedPlan?: SelectedTreatmentPlan;
   stage2Notes: TimestampedNote[];
   stage3Visits: LongitudinalVisit[];
+
+  // מודל יומן הביקורים המאוחד (ביקור 1 כמקרה פרטי של מעקב לאורך זמן)
+  visits?: ClinicalVisit[];
+  activeVisitId?: string;
+  viewMode?: 'VISIT_WORKFLOW' | 'LONGITUDINAL_JOURNAL';
 }

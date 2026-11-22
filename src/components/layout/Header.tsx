@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { BookOpen, Download, QrCode, RotateCcw, ShieldCheck, Upload } from 'lucide-react';
+import { BookOpen, Download, Inbox, QrCode, RotateCcw, ShieldCheck, Upload } from 'lucide-react';
 import { PatientRecord } from '../../clinical-engine/types';
 
 interface HeaderProps {
   record: PatientRecord;
   onOpenModuleH: () => void;
+  onOpenImportPatientIntake: () => void;
   onOpenQr: () => void;
   onExportJson: () => void;
   onImportJson: (file: File) => void;
@@ -14,6 +15,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   record,
   onOpenModuleH,
+  onOpenImportPatientIntake,
   onOpenQr,
   onExportJson,
   onImportJson,
@@ -47,7 +49,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
               </div>
               <p className="text-xs text-teal-100/80">
-                מרפאת רופאת המשפחה | מעקב אורכי רב-מפגשי מאובטח
+                מרפאת רופאת המשפחה | יומן ביקורים ומעקב אורכי מאובטח
               </p>
             </div>
           </div>
@@ -63,6 +65,17 @@ export const Header: React.FC<HeaderProps> = ({
                 )}
               </div>
             )}
+
+            {/* קליטת שאלון מקדים ממטופלת */}
+            <button
+              type="button"
+              onClick={onOpenImportPatientIntake}
+              className="flex items-center gap-1.5 bg-emerald-600/90 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm transition border border-emerald-300/40"
+              title="טעינת שאלון מקדים שהתקבל במייל מהמטופלת או העתקת קישור לשאלון"
+            >
+              <Inbox className="w-4 h-4" />
+              <span>שאלון מטופלת</span>
+            </button>
 
             {/* כפתור מודול H */}
             <button

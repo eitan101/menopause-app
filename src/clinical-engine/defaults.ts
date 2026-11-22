@@ -307,28 +307,9 @@ export function createDefaultDemoStage1Data(): Stage1Data {
   };
 }
 
-export function createInitialRecord(blank = false): PatientRecord {
-  return {
-    version: '2.1.0',
-    recordSessionId: `session_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
-    lastUpdated: new Date().toISOString(),
-    activeStage: 1,
-    stage1: blank ? createBlankStage1Data() : createDefaultDemoStage1Data(),
-    stage2: undefined,
-    selectedPlan: undefined,
-    stage2Notes: [],
-    stage3Visits: []
-  };
-}
-
-// נרמול ושדרוג אוטומטי מתיקים ישנים ב-localStorage או קובצי JSON/QR
-export function normalizePatientRecord(raw: any): PatientRecord {
-  if (!raw || typeof raw !== 'object') {
-    return createInitialRecord(false);
-  }
-
+export function normalizeStage1Data(s1RawInput: any): Stage1Data {
   const blankS1 = createBlankStage1Data();
-  const s1Raw = raw.stage1 || {};
+  const s1Raw = s1RawInput && typeof s1RawInput === 'object' ? s1RawInput : {};
 
   const mergedSymptoms = createEmptySymptomsMap();
   if (s1Raw.symptoms && typeof s1Raw.symptoms === 'object') {
@@ -363,7 +344,7 @@ export function normalizePatientRecord(raw: any): PatientRecord {
     ethnicity = String(s1Raw.ethnicity || '').includes('אשכנז') ? 'ASHKENAZI' : 'OTHER';
   }
 
-  const stage1: Stage1Data = {
+  return {
     ...blankS1,
     ...s1Raw,
     ethnicity,
@@ -389,85 +370,273 @@ export function normalizePatientRecord(raw: any): PatientRecord {
     },
     stage1PatientInstructionsFreeText: s1Raw.stage1PatientInstructionsFreeText || ''
   };
+}
 
-  let normalizedSelectedPlan = raw.selectedPlan;
-  if (normalizedSelectedPlan && typeof normalizedSelectedPlan === 'object') {
-    const gsmIds = Array.isArray(normalizedSelectedPlan.selectedGsmOptionIds)
-      ? normalizedSelectedPlan.selectedGsmOptionIds
-      : normalizedSelectedPlan.selectedGsmOptionId
-      ? [normalizedSelectedPlan.selectedGsmOptionId]
-      : [];
-    normalizedSelectedPlan = {
-      selectedPrimaryOptionId: normalizedSelectedPlan.selectedPrimaryOptionId || '',
-      selectedGsmOptionIds: gsmIds,
-      includeTestosterone: Boolean(normalizedSelectedPlan.includeTestosterone),
-      selectionRationaleTags: Array.isArray(normalizedSelectedPlan.selectionRationaleTags)
-        ? normalizedSelectedPlan.selectionRationaleTags
-        : [],
-      selectionRationaleFreeText: normalizedSelectedPlan.selectionRationaleFreeText || '',
-      stage2PatientInstructionsFreeText: normalizedSelectedPlan.stage2PatientInstructionsFreeText || '',
-      selectedAtIso: normalizedSelectedPlan.selectedAtIso || new Date().toISOString(),
-      customRegimenOverrideText: normalizedSelectedPlan.customRegimenOverrideText
-    };
-  }
+export function createInitialRecord(blank = false): PatientRecord {
+  const s1 = blank ? createBlankStage1Data() : createDefaultDemoStage1Data();
+  const firstVisitId = `visit_1_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const today = new Date().toISOString().slice(0, 10);
 
   return {
-    version: '2.1.0',
+    version: '2.2.0',
+    recordSessionId: `session_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    lastUpdated: new Date().toISOString(),
+    activeStage: 1,
+    stage1: s1,
+    stage2: undefined,
+    selectedPlan: undefined,
+    stage2Notes: [],
+    stage3Visits: [],
+    visits: [
+      {
+        visitId: firstVisitId,
+        visitNumber: 1,
+        visitDate: today,
+        visitLabel: 'ביקור #1 (ראשוני)',
+        activeSubStep: 'DATA_COLLECTION',
+        clinicalData: JSON.parse(JSON.stringify(s1)),
+        patientUncertainFields: [],
+        patientAdditionalQuestions: '',
+        followUpContext: undefined,
+        selectedPlan: undefined,
+        patientInstructionsFreeText: '',
+        physicianNotes: []
+      }
+    ],
+    activeVisitId: firstVisitId,
+    viewMode: 'VISIT_WORKFLOW'
+  };
+}
+
+function normalizeSelectedPlanObj(rawPlan: any): PatientRecord['selectedPlan'] {
+  if (!rawPlan || typeof rawPlan !== 'object') return undefined;
+  const gsmIds = Array.isArray(rawPlan.selectedGsmOptionIds)
+    ? rawPlan.selectedGsmOptionIds
+    : rawPlan.selectedGsmOptionId
+    ? [rawPlan.selectedGsmOptionId]
+    : [];
+  return {
+    selectedPrimaryOptionId: rawPlan.selectedPrimaryOptionId || '',
+    selectedGsmOptionIds: gsmIds,
+    selectedComplementaryIds: Array.isArray(rawPlan.selectedComplementaryIds)
+      ? rawPlan.selectedComplementaryIds
+      : undefined,
+    includeTestosterone: Boolean(rawPlan.includeTestosterone),
+    selectionRationaleTags: Array.isArray(rawPlan.selectionRationaleTags)
+      ? rawPlan.selectionRationaleTags
+      : [],
+    selectionRationaleFreeText: rawPlan.selectionRationaleFreeText || '',
+    stage2PatientInstructionsFreeText: rawPlan.stage2PatientInstructionsFreeText || '',
+    selectedAtIso: rawPlan.selectedAtIso || new Date().toISOString(),
+    customRegimenOverrideText: rawPlan.customRegimenOverrideText
+  };
+}
+
+// נרמול ושדרוג אוטומטי מתיקים ישנים ב-localStorage או קובצי JSON/QR למודל יומן הביקורים המאוחד
+export function normalizePatientRecord(raw: any): PatientRecord {
+  if (!raw || typeof raw !== 'object') {
+    return createInitialRecord(false);
+  }
+
+  const stage1 = normalizeStage1Data(raw.stage1);
+  const normalizedSelectedPlan = normalizeSelectedPlanObj(raw.selectedPlan);
+  const stage2Notes = Array.isArray(raw.stage2Notes) ? raw.stage2Notes : [];
+
+  const legacyStage3Visits = Array.isArray(raw.stage3Visits)
+    ? raw.stage3Visits.map((v: any) => ({
+        visitId: v.visitId || `visit_${Date.now()}`,
+        visitDate: v.visitDate || new Date().toISOString().slice(0, 10),
+        timepointLabel: v.timepointLabel || '3_MONTHS',
+        monthsSinceStart: Number(v.monthsSinceStart ?? 3),
+        evaluatedOptionId: v.evaluatedOptionId,
+        currentRegimenSummary: v.currentRegimenSummary || '',
+        followUpSymptoms: v.followUpSymptoms || createEmptySymptomsMap(),
+        symptomSummaryDeltaText: v.symptomSummaryDeltaText || '',
+        medicalBackgroundChecked: Boolean(v.medicalBackgroundChecked ?? true),
+        medicalBackgroundChanged: Boolean(v.medicalBackgroundChanged ?? false),
+        backgroundChangeDetails: v.backgroundChangeDetails || '',
+        updatedBpSystolic: v.updatedBpSystolic,
+        updatedBpDiastolic: v.updatedBpDiastolic,
+        updatedWeightKg: v.updatedWeightKg,
+        updatedBmi: v.updatedBmi,
+        newlyStartedGlp1: Boolean(v.newlyStartedGlp1),
+        newlyStartedInteractingMed: v.newlyStartedInteractingMed || '',
+        newContraindicationEmerged: Boolean(v.newContraindicationEmerged),
+        veozaAltAstNormal: v.veozaAltAstNormal || 'NOT_APPLICABLE',
+        reportedSideEffectIds: Array.isArray(v.reportedSideEffectIds) ? v.reportedSideEffectIds : [],
+        sideEffectsFreeText: v.sideEffectsFreeText || '',
+        hasNewBleeding: Boolean(v.hasNewBleeding),
+        isBleedingHeavyOrProlonged: Boolean(v.isBleedingHeavyOrProlonged),
+        hasRecentDoseChangeIn3Months: Boolean(v.hasRecentDoseChangeIn3Months),
+        tvsThicknessMm: v.tvsThicknessMm,
+        stoppedHrt4WeeksAgoAndResolved: v.stoppedHrt4WeeksAgoAndResolved,
+        bmsEndometrialOverrides: v.bmsEndometrialOverrides,
+        urgentTvsIndicated: Boolean(v.urgentTvsIndicated),
+        biopsyIndicated: v.biopsyIndicated,
+        tvsReason: v.tvsReason,
+        sideEffectActionPlan: Array.isArray(v.sideEffectActionPlan) ? v.sideEffectActionPlan : [],
+        medicationAction: v.medicationAction || 'CONTINUE_SAME',
+        selectedFollowUpOptionId: v.selectedFollowUpOptionId,
+        switchedToOptionId: v.switchedToOptionId,
+        selectedGsmOptionIds: Array.isArray(v.selectedGsmOptionIds) ? v.selectedGsmOptionIds : [],
+        selectedComplementaryIds: Array.isArray(v.selectedComplementaryIds)
+          ? v.selectedComplementaryIds
+          : undefined,
+        includeTestosterone: Boolean(v.includeTestosterone),
+        selectionRationaleTags: Array.isArray(v.selectionRationaleTags) ? v.selectionRationaleTags : [],
+        selectionRationaleFreeText: v.selectionRationaleFreeText || '',
+        updatedRegimenText: v.updatedRegimenText || '',
+        cessationPlan: v.cessationPlan,
+        patientFollowUpInstructions: Array.isArray(v.patientFollowUpInstructions)
+          ? v.patientFollowUpInstructions
+          : [],
+        patientFollowUpInstructionsFreeText: v.patientFollowUpInstructionsFreeText || '',
+        timestampedNotes: Array.isArray(v.timestampedNotes) ? v.timestampedNotes : []
+      }))
+    : [];
+
+  // בנייה או נרמול של מערך visits המאוחד
+  let normalizedVisits: NonNullable<PatientRecord['visits']>;
+  if (Array.isArray(raw.visits) && raw.visits.length > 0) {
+    normalizedVisits = raw.visits.map((v: any, idx: number) => ({
+      visitId: v.visitId || `visit_${idx + 1}_${Date.now()}`,
+      visitNumber: idx + 1,
+      visitDate: v.visitDate || new Date().toISOString().slice(0, 10),
+      visitLabel: v.visitLabel || (idx === 0 ? 'ביקור #1 (ראשוני)' : `ביקור #${idx + 1} (מעקב)`),
+      activeSubStep: v.activeSubStep === 'ASSESSMENT_AND_PLAN' ? 'ASSESSMENT_AND_PLAN' : 'DATA_COLLECTION',
+      clinicalData: normalizeStage1Data(v.clinicalData || raw.stage1),
+      patientUncertainFields: Array.isArray(v.patientUncertainFields) ? v.patientUncertainFields : [],
+      patientAdditionalQuestions: v.patientAdditionalQuestions || '',
+      followUpContext:
+        idx === 0 && !v.followUpContext
+          ? undefined
+          : v.followUpContext
+          ? {
+              monthsSincePreviousVisit: Number(v.followUpContext.monthsSincePreviousVisit ?? 3),
+              monthsSinceTreatmentStart: Number(v.followUpContext.monthsSinceTreatmentStart ?? idx * 3),
+              manuallyMarkedChangedDomains: Array.isArray(
+                v.followUpContext.manuallyMarkedChangedDomains
+              )
+                ? v.followUpContext.manuallyMarkedChangedDomains
+                : [],
+              changeSummaryNotes: v.followUpContext.changeSummaryNotes || '',
+              reportedSideEffectIds: Array.isArray(v.followUpContext.reportedSideEffectIds)
+                ? v.followUpContext.reportedSideEffectIds
+                : [],
+              sideEffectsFreeText: v.followUpContext.sideEffectsFreeText || '',
+              veozaAltAstNormal: v.followUpContext.veozaAltAstNormal || 'NOT_APPLICABLE',
+              hasNewBleeding: Boolean(v.followUpContext.hasNewBleeding),
+              isBleedingHeavyOrProlonged: Boolean(v.followUpContext.isBleedingHeavyOrProlonged),
+              hasRecentDoseChangeIn3Months: Boolean(v.followUpContext.hasRecentDoseChangeIn3Months),
+              tvsThicknessMm: v.followUpContext.tvsThicknessMm,
+              stoppedHrt4WeeksAgoAndResolved: v.followUpContext.stoppedHrt4WeeksAgoAndResolved,
+              bmsEndometrialOverrides: v.followUpContext.bmsEndometrialOverrides || {}
+            }
+          : undefined,
+      selectedFollowUpOptionCardId: v.selectedFollowUpOptionCardId,
+      followUpMedicationAction: v.followUpMedicationAction,
+      selectedPlan: normalizeSelectedPlanObj(v.selectedPlan),
+      fullTreatmentSummary: v.fullTreatmentSummary,
+      patientInstructionsFreeText: v.patientInstructionsFreeText || '',
+      physicianNotes: Array.isArray(v.physicianNotes) ? v.physicianNotes : []
+    }));
+  } else {
+    // שדרוג תיק ישן (ללא visits) ליומן ביקורים מלא: ביקור #1 + כל ביקורי stage3Visits
+    const v1Id = `visit_1_migrated`;
+    const visit1: NonNullable<PatientRecord['visits']>[number] = {
+      visitId: v1Id,
+      visitNumber: 1,
+      visitDate: (raw.lastUpdated || new Date().toISOString()).slice(0, 10),
+      visitLabel: 'ביקור #1 (ראשוני)',
+      activeSubStep: raw.activeStage >= 2 || normalizedSelectedPlan ? 'ASSESSMENT_AND_PLAN' : 'DATA_COLLECTION',
+      clinicalData: JSON.parse(JSON.stringify(stage1)),
+      patientUncertainFields: [],
+      patientAdditionalQuestions: '',
+      followUpContext: undefined,
+      selectedPlan: normalizedSelectedPlan,
+      patientInstructionsFreeText:
+        normalizedSelectedPlan?.stage2PatientInstructionsFreeText ||
+        stage1.stage1PatientInstructionsFreeText ||
+        '',
+      physicianNotes: stage2Notes
+    };
+
+    normalizedVisits = [visit1];
+    let prevData = JSON.parse(JSON.stringify(stage1)) as Stage1Data;
+
+    legacyStage3Visits.forEach((lv: any, idx: number) => {
+      const nextData: Stage1Data = JSON.parse(JSON.stringify(prevData));
+      nextData.symptoms = normalizeStage1Data({ symptoms: lv.followUpSymptoms }).symptoms;
+      if (lv.updatedWeightKg) nextData.weightKg = lv.updatedWeightKg;
+      if (lv.updatedBmi) nextData.bmi = lv.updatedBmi;
+      if (lv.updatedBpSystolic) nextData.bpSystolic = lv.updatedBpSystolic;
+      if (lv.updatedBpDiastolic) nextData.bpDiastolic = lv.updatedBpDiastolic;
+      if (lv.newlyStartedGlp1) {
+        nextData.medications.hasGlp1OrMetabolicMeds = true;
+        nextData.medications.takingGlp1 = true;
+      }
+
+      normalizedVisits.push({
+        visitId: lv.visitId || `visit_${idx + 2}_migrated`,
+        visitNumber: idx + 2,
+        visitDate: lv.visitDate,
+        visitLabel: `ביקור #${idx + 2} (מעקב)`,
+        activeSubStep: 'ASSESSMENT_AND_PLAN',
+        clinicalData: nextData,
+        followUpContext: {
+          monthsSincePreviousVisit: 3,
+          monthsSinceTreatmentStart: lv.monthsSinceStart || (idx + 1) * 3,
+          manuallyMarkedChangedDomains: lv.medicalBackgroundChanged ? ['MEDICAL_HISTORY'] : [],
+          changeSummaryNotes: lv.backgroundChangeDetails || '',
+          reportedSideEffectIds: lv.reportedSideEffectIds || [],
+          sideEffectsFreeText: lv.sideEffectsFreeText || '',
+          veozaAltAstNormal: lv.veozaAltAstNormal || 'NOT_APPLICABLE',
+          hasNewBleeding: Boolean(lv.hasNewBleeding),
+          isBleedingHeavyOrProlonged: Boolean(lv.isBleedingHeavyOrProlonged),
+          hasRecentDoseChangeIn3Months: Boolean(lv.hasRecentDoseChangeIn3Months),
+          tvsThicknessMm: lv.tvsThicknessMm,
+          stoppedHrt4WeeksAgoAndResolved: lv.stoppedHrt4WeeksAgoAndResolved,
+          bmsEndometrialOverrides: lv.bmsEndometrialOverrides || {}
+        },
+        selectedFollowUpOptionCardId: lv.selectedFollowUpOptionId,
+        followUpMedicationAction: lv.medicationAction,
+        selectedPlan: {
+          selectedPrimaryOptionId:
+            lv.switchedToOptionId || normalizedSelectedPlan?.selectedPrimaryOptionId || '',
+          selectedGsmOptionIds:
+            lv.selectedGsmOptionIds || normalizedSelectedPlan?.selectedGsmOptionIds || [],
+          selectedComplementaryIds:
+            lv.selectedComplementaryIds || normalizedSelectedPlan?.selectedComplementaryIds,
+          includeTestosterone: Boolean(lv.includeTestosterone),
+          selectionRationaleTags: lv.selectionRationaleTags || [],
+          selectionRationaleFreeText: lv.selectionRationaleFreeText || '',
+          stage2PatientInstructionsFreeText: lv.patientFollowUpInstructionsFreeText || '',
+          selectedAtIso: new Date().toISOString()
+        },
+        patientInstructionsFreeText: lv.patientFollowUpInstructionsFreeText || '',
+        physicianNotes: lv.timestampedNotes || []
+      });
+      prevData = nextData;
+    });
+  }
+
+  const activeVisitId =
+    raw.activeVisitId && normalizedVisits.some((v) => v.visitId === raw.activeVisitId)
+      ? raw.activeVisitId
+      : normalizedVisits[normalizedVisits.length - 1].visitId;
+
+  return {
+    version: '2.2.0',
     recordSessionId: raw.recordSessionId || `session_${Date.now()}`,
     lastUpdated: raw.lastUpdated || new Date().toISOString(),
     activeStage: raw.activeStage === 2 || raw.activeStage === 3 ? raw.activeStage : 1,
     stage1,
     stage2: raw.stage2?.localGsmOptions ? raw.stage2 : undefined,
     selectedPlan: normalizedSelectedPlan,
-    stage2Notes: Array.isArray(raw.stage2Notes) ? raw.stage2Notes : [],
-    stage3Visits: Array.isArray(raw.stage3Visits)
-      ? raw.stage3Visits.map((v: any) => ({
-          visitId: v.visitId || `visit_${Date.now()}`,
-          visitDate: v.visitDate || new Date().toISOString().slice(0, 10),
-          timepointLabel: v.timepointLabel || '3_MONTHS',
-          monthsSinceStart: Number(v.monthsSinceStart ?? 3),
-          evaluatedOptionId: v.evaluatedOptionId,
-          currentRegimenSummary: v.currentRegimenSummary || '',
-          followUpSymptoms: v.followUpSymptoms || createEmptySymptomsMap(),
-          symptomSummaryDeltaText: v.symptomSummaryDeltaText || '',
-          medicalBackgroundChecked: Boolean(v.medicalBackgroundChecked ?? true),
-          medicalBackgroundChanged: Boolean(v.medicalBackgroundChanged ?? false),
-          backgroundChangeDetails: v.backgroundChangeDetails || '',
-          updatedBpSystolic: v.updatedBpSystolic,
-          updatedBpDiastolic: v.updatedBpDiastolic,
-          updatedWeightKg: v.updatedWeightKg,
-          updatedBmi: v.updatedBmi,
-          newlyStartedGlp1: Boolean(v.newlyStartedGlp1),
-          newlyStartedInteractingMed: v.newlyStartedInteractingMed || '',
-          newContraindicationEmerged: Boolean(v.newContraindicationEmerged),
-          veozaAltAstNormal: v.veozaAltAstNormal || 'NOT_APPLICABLE',
-          reportedSideEffectIds: Array.isArray(v.reportedSideEffectIds) ? v.reportedSideEffectIds : [],
-          sideEffectsFreeText: v.sideEffectsFreeText || '',
-          hasNewBleeding: Boolean(v.hasNewBleeding),
-          isBleedingHeavyOrProlonged: Boolean(v.isBleedingHeavyOrProlonged),
-          hasRecentDoseChangeIn3Months: Boolean(v.hasRecentDoseChangeIn3Months),
-          tvsThicknessMm: v.tvsThicknessMm,
-          stoppedHrt4WeeksAgoAndResolved: v.stoppedHrt4WeeksAgoAndResolved,
-          bmsEndometrialOverrides: v.bmsEndometrialOverrides,
-          urgentTvsIndicated: Boolean(v.urgentTvsIndicated),
-          biopsyIndicated: v.biopsyIndicated,
-          tvsReason: v.tvsReason,
-          sideEffectActionPlan: Array.isArray(v.sideEffectActionPlan) ? v.sideEffectActionPlan : [],
-          medicationAction: v.medicationAction || 'CONTINUE_SAME',
-          selectedFollowUpOptionId: v.selectedFollowUpOptionId,
-          switchedToOptionId: v.switchedToOptionId,
-          selectedGsmOptionIds: Array.isArray(v.selectedGsmOptionIds) ? v.selectedGsmOptionIds : [],
-          includeTestosterone: Boolean(v.includeTestosterone),
-          selectionRationaleTags: Array.isArray(v.selectionRationaleTags) ? v.selectionRationaleTags : [],
-          selectionRationaleFreeText: v.selectionRationaleFreeText || '',
-          updatedRegimenText: v.updatedRegimenText || '',
-          cessationPlan: v.cessationPlan,
-          patientFollowUpInstructions: Array.isArray(v.patientFollowUpInstructions)
-            ? v.patientFollowUpInstructions
-            : [],
-          patientFollowUpInstructionsFreeText: v.patientFollowUpInstructionsFreeText || '',
-          timestampedNotes: Array.isArray(v.timestampedNotes) ? v.timestampedNotes : []
-        }))
-      : []
+    stage2Notes,
+    stage3Visits: legacyStage3Visits,
+    visits: normalizedVisits,
+    activeVisitId,
+    viewMode: raw.viewMode === 'LONGITUDINAL_JOURNAL' ? 'LONGITUDINAL_JOURNAL' : 'VISIT_WORKFLOW'
   };
 }

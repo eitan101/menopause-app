@@ -34,22 +34,34 @@ function stripDefaultEmptyValues(obj: any): any {
 }
 
 export function compressPatientData(record: PatientRecord): string {
-  // הסרת stage2 המחושב מחדש (ניתן לגזירה מיידית מ-stage1 + selectedPlan) לחיסכון עצום במקום ה-QR
+  // הסרת stage2 המחושב מחדש (ניתן לגזירה מיידית) ושמירת יומן הביקורים המאוחד לחיסכון במקום ה-QR
+  const slimVisits = record.visits?.map((v) => ({
+    ...v,
+    fullTreatmentSummary: undefined // מחושב מחדש בעת הטעינה
+  }));
+
   const slimRecord = stripDefaultEmptyValues({
     version: record.version,
     lastUpdated: record.lastUpdated,
     activeStage: record.activeStage,
     stage1: record.stage1,
     selectedPlan: record.selectedPlan,
-    stage2Notes: record.stage2Notes,
-    stage3Visits: record.stage3Visits
+    stage2Notes: slimVisits ? undefined : record.stage2Notes,
+    stage3Visits: slimVisits ? undefined : record.stage3Visits,
+    visits: slimVisits,
+    activeVisitId: record.activeVisitId,
+    viewMode: record.viewMode
   });
 
   const jsonStr = JSON.stringify(slimRecord);
   const compressed = LZString.compressToEncodedURIComponent(jsonStr);
 
-  // אם התיק כולל היסטוריה מרובת שנים וחורג מקיבולת QR בודד, נשמור גרסה תמציתית לגיבוי QR
+  // אם התיק כולל היסטוריה מרובת שנים וחורג מקיבולת QR בודד, נשמור את ביקור הבסיס ו-2 הביקורים האחרונים
   if (compressed.length > 2300) {
+    const fallbackVisits =
+      slimVisits && slimVisits.length > 3
+        ? [slimVisits[0], ...slimVisits.slice(-2)]
+        : slimVisits;
     const fallback = stripDefaultEmptyValues({
       version: record.version,
       activeStage: record.activeStage,
@@ -58,8 +70,7 @@ export function compressPatientData(record: PatientRecord): string {
         demographicsLifestyleNotes: record.stage1.demographicsLifestyleNotes.slice(0, 120)
       },
       selectedPlan: record.selectedPlan,
-      stage2Notes: record.stage2Notes.slice(-3),
-      stage3Visits: record.stage3Visits.slice(-2)
+      visits: fallbackVisits
     });
     return LZString.compressToEncodedURIComponent(JSON.stringify(fallback));
   }

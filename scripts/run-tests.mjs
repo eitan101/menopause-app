@@ -9,7 +9,10 @@ const rootDir = path.resolve(__dirname, '..');
 
 const specPath = path.join(rootDir, 'docs', 'TEST_SPECIFICATION.md');
 const testEntryPath = path.join(rootDir, 'tests', 'systemScenarios.test.ts');
+const workflowTestEntryPath = path.join(rootDir, 'tests', 'workflowAndIntake.test.ts');
+
 const tmpBundlePath = path.join(os.tmpdir(), `menopause_system_tests_${Date.now()}.mjs`);
+const tmpWorkflowBundlePath = path.join(os.tmpdir(), `menopause_workflow_tests_${Date.now()}.mjs`);
 
 try {
   await esbuild.build({
@@ -21,7 +24,17 @@ try {
     outfile: tmpBundlePath
   });
 
+  await esbuild.build({
+    entryPoints: [workflowTestEntryPath],
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    target: ['node20'],
+    outfile: tmpWorkflowBundlePath
+  });
+
   const mod = await import(pathToFileURL(tmpBundlePath).href);
+  const workflowMod = await import(pathToFileURL(tmpWorkflowBundlePath).href);
   const scenarios = mod.SYSTEM_TEST_SCENARIOS;
 
   if (!Array.isArray(scenarios) || scenarios.length !== 10) {
@@ -36,7 +49,6 @@ try {
   console.log('===================================================================');
 
   for (const sc of scenarios) {
-    // 1. אימות רפרנס דו-כיווני: מהבדיקה אל המסמך ומהמסמך אל פונקציית הבדיקה + קיום מקורות הידע
     const expectedAnchorTag = `<a id="${sc.specAnchor}"></a>`;
     if (!specContent.includes(expectedAnchorTag) || !specContent.includes(sc.id)) {
       throw new Error(`Missing anchor ${expectedAnchorTag} or ID ${sc.id} in docs/TEST_SPECIFICATION.md`);
@@ -58,16 +70,28 @@ try {
       }
     }
 
-    // 2. הרצת התרחיש המערכתי מקצה לקצה
     sc.run();
     console.log(`✓ [${sc.id}] PASS — ${sc.titleHebrew} (↔ docs/TEST_SPECIFICATION.md#${sc.specAnchor})`);
   }
 
   console.log('-------------------------------------------------------------------');
-  console.log('ALL 10 SYSTEM TEST SCENARIOS & BIDIRECTIONAL REFERENCES PASSED! (10/10)');
+  console.log(' Running Patient Pre-Visit Questionnaire & Unified Visit Journal Tests');
+  console.log('-------------------------------------------------------------------');
+
+  workflowMod.testPatientQuestionnaireIsolationAndEmailRoundTrip(rootDir);
+  console.log('✓ [INTAKE-ISOLATION & EMAIL] PASS — שאלון מטופלת מבודד ללא מסקנות/קישור + סבב מייל yarden_r@mac.org.il וקליטה לביקור #1');
+
+  workflowMod.testUnifiedLongitudinalVisitWorkflow();
+  console.log('✓ [UNIFIED-VISIT-JOURNAL] PASS — ביקור #1 כמקרה פרטי של מעקב, סימון שינויים בביקור #2 וסיכום הטיפול המלא לאחר העדכון');
+
+  console.log('-------------------------------------------------------------------');
+  console.log('ALL CLINICAL SCENARIOS & WORKFLOW TESTS PASSED! (12/12)');
   console.log('===================================================================');
 } finally {
   if (fs.existsSync(tmpBundlePath)) {
     fs.unlinkSync(tmpBundlePath);
+  }
+  if (fs.existsSync(tmpWorkflowBundlePath)) {
+    fs.unlinkSync(tmpWorkflowBundlePath);
   }
 }

@@ -14,37 +14,37 @@ const cssFiles = fs
 
 const combinedCss = cssFiles.join('\n');
 
-const jsBuild = await esbuild.build({
-  entryPoints: [path.join(rootDir, 'src', 'main.tsx')],
-  bundle: true,
-  minify: true,
-  format: 'iife',
-  target: ['es2020'],
-  jsx: 'automatic',
-  define: {
-    'process.env.NODE_ENV': '"production"'
-  },
-  plugins: [
-    {
-      name: 'ignore-css',
-      setup(build) {
-        build.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' }));
+async function bundleEntryToStandaloneHtml(entryFile, title, outRootName) {
+  const jsBuild = await esbuild.build({
+    entryPoints: [path.join(rootDir, 'src', entryFile)],
+    bundle: true,
+    minify: true,
+    format: 'iife',
+    target: ['es2020'],
+    jsx: 'automatic',
+    define: {
+      'process.env.NODE_ENV': '"production"'
+    },
+    plugins: [
+      {
+        name: 'ignore-css',
+        setup(build) {
+          build.onLoad({ filter: /\.css$/ }, () => ({ contents: '', loader: 'js' }));
+        }
       }
-    }
-  ],
-  write: false
-});
+    ],
+    write: false
+  });
 
-const rawJs = jsBuild.outputFiles[0].text;
-// Escape any closing </script sequences inside string/regex literals so inline HTML parsing never breaks
-const safeInlineJs = rawJs.replace(/<\/script/gi, '<\\/script');
+  const rawJs = jsBuild.outputFiles[0].text;
+  const safeInlineJs = rawJs.replace(/<\/script/gi, '<\\/script');
 
-const standaloneHtml = `<!doctype html>
+  const html = `<!doctype html>
 <html lang="he" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ניהול גיל המעבר – מערכת קלינית תומכת החלטה (Zero-Server CDSS)</title>
+    <title>${title}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -60,12 +60,22 @@ const standaloneHtml = `<!doctype html>
 </html>
 `;
 
-const rootStandalonePath = path.join(rootDir, 'standalone.html');
-const distStandalonePath = path.join(rootDir, 'dist', 'standalone.html');
+  fs.writeFileSync(path.join(rootDir, outRootName), html, 'utf8');
+  fs.writeFileSync(path.join(rootDir, 'dist', outRootName), html, 'utf8');
 
-fs.writeFileSync(rootStandalonePath, standaloneHtml, 'utf8');
-fs.writeFileSync(distStandalonePath, standaloneHtml, 'utf8');
+  console.log(
+    `[build-standalone] Generated ${outRootName} (${(Buffer.byteLength(html) / 1024).toFixed(1)} KB) from src/${entryFile}.`
+  );
+}
 
-console.log(
-  `[build-standalone] Generated standalone.html (${(Buffer.byteLength(standaloneHtml) / 1024).toFixed(1)} KB) from src/ with zero drift.`
+await bundleEntryToStandaloneHtml(
+  'main.tsx',
+  'ניהול גיל המעבר – מערכת קלינית תומכת החלטה (Zero-Server CDSS)',
+  'standalone.html'
+);
+
+await bundleEntryToStandaloneHtml(
+  'patient-main.tsx',
+  'שאלון הכנה לקראת ביקור – מרפאת גיל המעבר',
+  'patient-standalone.html'
 );
