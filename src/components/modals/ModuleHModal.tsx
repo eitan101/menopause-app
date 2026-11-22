@@ -66,7 +66,7 @@ export const ModuleHModal: React.FC<ModuleHModalProps> = ({ isOpen, onClose, rec
   const tailoredPearls: string[] = [];
   if (sym.hasSignificantSleepIssue) {
     tailoredPearls.push(
-      'הפרעות שינה בולטות אצל מטופלת זו: אם נבחר MHT עם רחם שמור (וללא אלרגיית בוטנים/סויה) – נטילת Utrogestan בערב משפרת שינה דרך מטבוליטים גאבארגיים; במסלול לא-הורמונלי שקלי Lynkuet 120mg בערב או Gabapentin לילי + CBT-I.'
+      'הפרעות שינה בולטות אצל מטופלת זו: אם נבחר MHT עם רחם שמור (וללא אלרגיית בוטנים/סויה) – נטילת Utrogestan בערב משפרת שינה דרך מטבוליטים גאבארגיים; במסלול לא-הורמונלי שקלי Gabapentin לילי או ויוזה + CBT-I.'
     );
   }
   if (sym.hasSignificantMoodOrFog) {
@@ -76,12 +76,12 @@ export const ModuleHModal: React.FC<ModuleHModalProps> = ({ isOpen, onClose, rec
   }
   if (sym.hasSignificantGsm) {
     tailoredPearls.push(
-      'תסמיני GSM פעילים (יובש/צריבה/שתן): עד 20%–25% מהנשים הנוטלות MHT סיסטמי עדיין זקוקות לתוספת אסטרוגן נרתיקי מקומי! אין צורך בתוספת פרוגסטוגן עבור אסטרוגן נרתיקי.'
+      'תסמיני GSM פעילים (יובש/צריבה/שתן): עד 20%–25% מהנשים הנוטלות MHT סיסטמי עדיין זקוקות לתוספת אסטרוגן נרתיקי מקומי (וגיפם / אובסטין)! אין צורך בתוספת פרוגסטוגן עבור אסטרוגן נרתיקי.'
     );
   }
   if (sym.hasSignificantHsdd) {
     tailoredPearls.push(
-      'ירידה בתשוקה המינית (HSDD): אסטרוגן פומי מעלה SHBG ומוריד טסטוסטרון חופשי – לכן במטופלת זו מתן אסטרדיול עורי עדיף משמעותית, ולאחר תיקון יובש נרתיקי ניתן לשקול ניסיון של 3–6 חודשים בטסטוסטרון עורי במינון נשי (~5 מ"ג/יום) עם ניטור רמות.'
+      'ירידה בתשוקה המינית (HSDD): אסטרוגן פומי מעלה SHBG ומוריד טסטוסטרון חופשי – לכן במטופלת זו מתן אסטרדיול עורי עדיף משמעותית, ולאחר תיקון יובש נרתיקי ניתן לשקול במעקב ניסיון של 3–6 חודשים בטסטוסטרון עורי במינון נשי (~5 מ"ג/יום של AndroGel / Testomax) עם ניטור רמות.'
     );
   }
   if (p.familyHistory.brcaStatus === 'BRCA1' || p.familyHistory.brcaStatus === 'BRCA2') {
@@ -273,7 +273,7 @@ export const ModuleHModal: React.FC<ModuleHModalProps> = ({ isOpen, onClose, rec
                   </p>
                   {chosenOption?.id.includes('nk3') ? (
                     <p className="text-indigo-900 font-bold">
-                      • מטופלת על ויוזה / לינקואט: חובה בדיקת ALT, AST ובילירובין בבסיס ובחודשים 1, 2, 3, 6 ו-9!
+                      • מטופלת על ויוזה (Veoza): חובה בדיקת ALT, AST ובילירובין בבסיס ובחודשים 1, 2, 3, 6 ו-9!
                     </p>
                   ) : hasUterus && !gate.systemicMhtContraindicated ? (
                     <p className="text-slate-700">
@@ -305,7 +305,7 @@ export const ModuleHModal: React.FC<ModuleHModalProps> = ({ isOpen, onClose, rec
                 <thead>
                   <tr className="bg-slate-800 text-white">
                     <th className="p-2.5">מדרגת מינון אסטרוגן</th>
-                    <th className="p-2.5">שווה-ערך בתכשירים בישראל</th>
+                    <th className="p-2.5">שווה-ערך בתכשירים הזמינים בישראל</th>
                     <th className="p-2.5">אוטרוגסטן רציף (ccHRT)</th>
                     <th className="p-2.5">אוטרוגסטן ציקלי (sHRT)</th>
                     <th className="p-2.5">חלופה: דופסטון / מירנה</th>
@@ -316,15 +316,15 @@ export const ModuleHModal: React.FC<ModuleHModalProps> = ({ isOpen, onClose, rec
                     {
                       tier: 'LOW',
                       name: 'אולטרה-נמוך / נמוך (גיל ≥60 או רגישות)',
-                      e2: 'Estrogel לחיצה 1 (0.75mg) | Sandrena 0.5mg | Evorel 25 | Estrofem 1mg (או 0.5mg ב-Femoston Conti 0.5/2.5 / Eviana)',
+                      e2: 'Estrogel מנה 1 (0.75mg) | חצי מדבקת Evorel 50 (25mcg) | Estrofem 1mg (או 0.5mg ב-Femoston Conti 0.5/2.5 / Eviana)',
                       cc: '100 מ"ג כל ערב',
                       seq: '200 מ"ג ל-12–14 יום בחודש',
-                      alt: 'Duphaston 5–10mg | מירנה 52 מ"ג (≤5 שנים)'
+                      alt: 'Duphaston 10mg | מירנה 52 מ"ג (≤5 שנים)'
                     },
                     {
                       tier: 'STANDARD',
                       name: 'תקני (Standard – רוב הנשים בגילאי 45–59)',
-                      e2: 'Estrogel 2 לחיצות (1.5mg) | Sandrena 1mg | Evorel 50 | Estrofem 1–2mg / Progynova 2mg',
+                      e2: 'Estrogel 2 מנות (1.5mg) | מדבקת Evorel 50 | Estrofem 1–2mg / Progynova 2mg',
                       cc: '100 מ"ג כל ערב',
                       seq: '200 מ"ג ל-12–14 יום בחודש',
                       alt: 'Duphaston 10mg | מירנה 52 מ"ג (≤5 שנים)'
@@ -332,7 +332,7 @@ export const ModuleHModal: React.FC<ModuleHModalProps> = ({ isOpen, onClose, rec
                     {
                       tier: 'MODERATE_HIGH_PHYSIOLOGIC',
                       name: 'בינוני–גבוה פיזיולוגי (POI / מנופאוזה מוקדמת <45 / תת-ספיגה)',
-                      e2: 'Estrogel 3–4 לחיצות (2.25–3.0mg) | Evorel 75–100 | Estrofem 2mg+',
+                      e2: 'Estrogel 3–4 מנות (2.25–3.0mg) | מדבקת Evorel 100 (או מדבקה וחצי של 50 = 75mcg) | Estrofem 2mg+',
                       cc: '200 מ"ג כל ערב (חובה להכפיל!)',
                       seq: '300 מ"ג ל-12 יום בחודש (חובה להעלות!)',
                       alt: 'מירנה 52 מ"ג מומלצת במיוחד! (או Duphaston 10–20mg)'

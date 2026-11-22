@@ -110,8 +110,8 @@ export function evaluateFollowUpDecisionSuite(input: FollowUpEvaluationInput): F
     extraFailed.push({
       id: 'fu_veoza_liver',
       treatmentKey: 'VEOZA_NK3',
-      customName: 'ויוזה / לינקואט',
-      reasonStopped: 'הופסק במעקב עקב עליית אנזימי כבד / תסמינים כבדיים'
+      customName: 'ויוזה (Veoza)',
+      reasonStopped: 'הופסקה במעקב עקב עליית אנזימי כבד / תסמינים כבדיים'
     });
   }
   if (reportedSideEffectIds.includes('snri_nausea_sweating_bp')) {
@@ -267,7 +267,7 @@ export function evaluateFollowUpDecisionSuite(input: FollowUpEvaluationInput): F
         routeLabelHebrew: 'עורי במינון מוגבר',
         regimenLabelHebrew: gelBase.regimenLabelHebrew,
         israeliProductsSummary: {
-          primaryAgent: 'Estrogel 3 לחיצות ביום (2.25 מ"ג E2) או מדבקת Evorel 75–100 פעמיים בשבוע',
+          primaryAgent: 'Estrogel 3 מנות ביום (2.25 מ"ג E2) או מדבקת Evorel 100 (או מדבקה וחצי של Evorel 50 = 75 מק"ג) פעמיים בשבוע',
           secondaryProgestogenOrMonitor: escalatedProg,
           scheduleHebrew: escalatedProg
             ? `מריחה/הדבקה עורית מוגברת + ${escalatedProg}`
@@ -308,7 +308,7 @@ export function evaluateFollowUpDecisionSuite(input: FollowUpEvaluationInput): F
       routeLabelHebrew: 'עורי במינון נמוך',
       regimenLabelHebrew: stillEligibleCurrent.regimenLabelHebrew,
       israeliProductsSummary: {
-        primaryAgent: 'Estrogel לחיצה אחת ביום (0.75 מ"ג) או מדבקת Evorel 25 פעמיים בשבוע',
+        primaryAgent: 'Estrogel מנה אחת ביום (0.75 מ"ג) או חצי מדבקת Evorel 50 (25 מק"ג) פעמיים בשבוע',
         secondaryProgestogenOrMonitor: stillEligibleCurrent.israeliProductsSummary.secondaryProgestogenOrMonitor,
         scheduleHebrew: 'הפחתת מנת האסטרוגן תוך המשך הגנת הרירית הסדירה'
       },
@@ -316,7 +316,7 @@ export function evaluateFollowUpDecisionSuite(input: FollowUpEvaluationInput): F
       consHebrew: ['במידה שגלי החום ישובו ניתן לחזור למינון הביניים בהדרגה.'],
       tailoredMatchReasons: ['מותאם ישירות לתלונת רגישות בשדיים / נפיחות שדווחה בביקור המעקב.'],
       patientHowToTakeHebrew: [
-        'הפחיתי את מינון האסטרוגן העורי ללחיצה אחת של אסטרוג׳ל ביום (או מדבקת Evorel 25 פעמיים בשבוע) והמשיכי את הגנת הרירית כרגיל.'
+        'הפחיתי את מינון האסטרוגן העורי למנה אחת של אסטרוג׳ל ביום (או חצי מדבקת Evorel 50 פעמיים בשבוע) והמשיכי את הגנת הרירית כרגיל.'
       ]
     });
   }

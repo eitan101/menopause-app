@@ -67,13 +67,13 @@ const PATIENT_FREQUENCY_LABELS: Record<Score0To4, string> = {
 };
 
 const PRIOR_TREATMENT_PATIENT_LABELS: Record<PriorFailedTreatment['treatmentKey'], string> = {
-  ESTROGEL_SANDRENA: 'ג׳ל אסטרוגן למריחה על העור (אסטרוג׳ל / סנדרנה)',
-  EVOREL_PATCH: 'מדבקות הורמונליות לעור (אוורל / אוורל קונטי / סקווי)',
+  ESTROGEL_GEL: 'ג׳ל אסטרוגן למריחה על העור (אסטרוג׳ל)',
+  EVOREL_PATCH: 'מדבקות הורמונליות לעור (אוורל 50/100 / אוורל קונטי)',
   UTROGESTAN_ORAL: 'כדורי פרוגסטרון (אוטרוגסטן)',
   MIRENA_IUS: 'התקן רחמי מירנה',
-  ORAL_FEMOSTON: 'כדורי פמוסטון / פמוסטון קונטי',
+  ORAL_FEMOSTON: 'כדורי פמוסטון 1/10 / פמוסטון קונטי / פרוגילוטון',
   ORAL_COMBINED_NETA: 'כדורים משולבים (אקטיבל / אוויאנה / נובופם / אנג׳ליק)',
-  VEOZA_NK3: 'כדורים לא-הורמונליים לגלי חום (ויוזה / לינקואט)',
+  VEOZA_NK3: 'כדורי ויוזה (Veoza – טיפול לא-הורמונלי לגלי חום)',
   SSRI_SNRI: 'טיפול תרופתי למצב רוח / גלי חום (ציפרלקס / ונלפקסין וכד׳)',
   OTHER: 'טיפול אחר (תרופתי או טבעי)'
 };
@@ -762,9 +762,9 @@ export const PatientQuestionnaireApp: React.FC = () => {
               >
                 <option value="NONE">ללא אמצעי מניעה</option>
                 <option value="MIRENA_52MG">התקן הורמונלי מירנה (Mirena)</option>
-                <option value="LOW_DOSE_IUS_KYLEENA">התקן הורמונלי קיילינה / ג׳נס (Kyleena / Jaydess)</option>
+                <option value="LOW_DOSE_IUS_KYLEENA">התקן הורמונלי קיילינה / ג׳נס (Kyleena / Janess)</option>
                 <option value="COPPER_IUD">התקן נחושת (לא הורמונלי)</option>
-                <option value="POP_SLYND_CERAZETTE">גלולות פרוגסטרון בלבד (סלינד / סרזט / פומיניק)</option>
+                <option value="POP_CERAZETTE">גלולות פרוגסטרון בלבד (סרזט / פומיניק / דיאמילה)</option>
                 <option value="CHC_PILL_PATCH_RING">גלולות משולבות / מדבקת אוורה / טבעת נובהרינג</option>
                 <option value="BARRIER_OR_STERILIZATION">אמצעי חציצה (קונדום) / קשירת חצוצרות</option>
               </select>

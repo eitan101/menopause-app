@@ -560,9 +560,9 @@ export function calculateEndometrialRisk(data: Stage1Data): EndometrialRiskAsses
   }
   if (
     data.contraception.currentMethod === 'LOW_DOSE_IUS_KYLEENA' ||
-    data.contraception.currentMethod === 'POP_SLYND_CERAZETTE'
+    data.contraception.currentMethod === 'POP_CERAZETTE'
   ) {
-    majorFactors.push('פרוגסטוגן למניעת הריון (Kyleena / POP) שאינו מגן על הרירית אם שולב עם אסטרוגן');
+    majorFactors.push('פרוגסטוגן למניעת הריון (Kyleena / Janess / סרזט-פומיניק-דיאמילה) שאינו מגן על הרירית אם שולב עם אסטרוגן');
   }
   if (data.medications.takingTamoxifen) {
     majorFactors.push('נטילת טמוקסיפן (מעלה סיכון לפוליפים/היפרפלזיה ברירית)');

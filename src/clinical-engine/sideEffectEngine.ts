@@ -13,7 +13,7 @@ const HORMONAL_SIDE_EFFECTS: RegimenSideEffectItem[] = [
     labelHebrew: 'רגישות או גודש בשדיים (Mastalgia)',
     category: 'ESTROGENIC',
     managementAdviceHebrew:
-      'תופעת לוואי אסטרוגנית שכיחה החולפת לרוב תוך 8–12 שבועות: ניתן להפחית מעט מינון אסטרוגן (למשל ירידה בלחיצת Estrogel או ל-Evorel 25), להפחית קפאין או לשלב שמן נר הלילה.'
+      'תופעת לוואי אסטרוגנית שכיחה החולפת לרוב תוך 8–12 שבועות: ניתן להפחית מעט מינון אסטרוגן (למשל ירידה במנת Estrogel או לחצי מדבקת Evorel 50 = 25 מק"ג), להפחית קפאין או לשלב שמן נר הלילה.'
   },
   {
     id: 'bloating_fluid',
@@ -34,14 +34,14 @@ const HORMONAL_SIDE_EFFECTS: RegimenSideEffectItem[] = [
     labelHebrew: 'גרד / אודם באתר הדבקת המדבקה או קושי בספיגת הג׳ל',
     category: 'ROUTE_LOCAL',
     managementAdviceHebrew:
-      'בדרמטיטיס ממדבקה: לאוורר את המדבקה 10 שניות לפני הדבקה, להחליף אזור, או לעבור לג׳ל אסטרדיול (Estrogel / Sandrena). אם תסמינים ממשיכים תחת ג׳ל – לבדוק רמת Estradiol בדם לשלילת תת-ספיגה עורית!'
+      'בדרמטיטיס ממדבקה: לאוורר את המדבקה 10 שניות לפני הדבקה, להחליף אזור, או לעבור לג׳ל אסטרדיול (Estrogel / אסטרוג׳ל). אם תסמינים ממשיכים תחת ג׳ל – לבדוק רמת Estradiol בדם לשלילת תת-ספיגה עורית!'
   }
 ];
 
-const VEOZA_LYNKUET_SIDE_EFFECTS: RegimenSideEffectItem[] = [
+const VEOZA_SIDE_EFFECTS: RegimenSideEffectItem[] = [
   {
     id: 'nk3_gi_abdominal',
-    labelHebrew: 'כאבי בטן, בחילה או שלשול (ויוזה / לינקואט)',
+    labelHebrew: 'כאבי בטן, בחילה או שלשול (ויוזה)',
     category: 'NON_HORMONAL_DRUG',
     managementAdviceHebrew: 'ליטול בשעה קבועה עם ארוחה קלה; לשלול סימני פגיעה כבדית נלווים.'
   },
@@ -50,13 +50,13 @@ const VEOZA_LYNKUET_SIDE_EFFECTS: RegimenSideEffectItem[] = [
     labelHebrew: 'עייפות חריגה, בחילה מתמשכת, גרד, שתן כהה או צהבת (דגל אדום כבדי!)',
     category: 'NON_HORMONAL_DRUG',
     managementAdviceHebrew:
-      'להפסיק ויוזה / לינקואט באופן מיידי ולבצע בדיקת דם דחופה ל-ALT, AST, ALP ובילירובין (הנחיית בטיחות משרד הבריאות / EMA 2025)!'
+      'להפסיק ויוזה (Veoza) באופן מיידי ולבצע בדיקת דם דחופה ל-ALT, AST, ALP ובילירובין (הנחיית בטיחות משרד הבריאות / EMA 2025)!'
   },
   {
     id: 'nk3_insomnia_or_somnolence',
-    labelHebrew: 'קושי בשינה (תחת ויוזה) או ישנוניות (תחת לינקואט)',
+    labelHebrew: 'קושי בהירדמות או אינסומניה קלה (תחת ויוזה)',
     category: 'NON_HORMONAL_DRUG',
-    managementAdviceHebrew: 'בויוזה להעביר נטילה לבוקר; בלינקואט להקפיד על נטילה לפני השינה בלבד.'
+    managementAdviceHebrew: 'להעביר את נטילת טבליית הויוזה לשעות הבוקר ולשלב היגיינת שינה / CBT-I.'
   }
 ];
 
@@ -95,7 +95,7 @@ export function getSideEffectChecklistForOption(
   if (!evaluatedOption || evaluatedOption.category === 'HORMONAL_SYSTEMIC') {
     list.push(...HORMONAL_SIDE_EFFECTS);
   } else if (evaluatedOption.id.includes('nk3')) {
-    list.push(...VEOZA_LYNKUET_SIDE_EFFECTS);
+    list.push(...VEOZA_SIDE_EFFECTS);
   } else {
     list.push(...SNRI_GABAPENTIN_SIDE_EFFECTS);
   }
@@ -109,7 +109,7 @@ export function getSideEffectChecklistForOption(
 export function resolveSideEffectActions(selectedIds: string[], includeTestosterone?: boolean): string[] {
   const all = [
     ...HORMONAL_SIDE_EFFECTS,
-    ...VEOZA_LYNKUET_SIDE_EFFECTS,
+    ...VEOZA_SIDE_EFFECTS,
     ...SNRI_GABAPENTIN_SIDE_EFFECTS,
     ...(includeTestosterone ? TESTOSTERONE_SIDE_EFFECTS : [])
   ];
@@ -135,13 +135,13 @@ export function suggestMedicationModificationText(
     case 'ESCALATE_DOSE':
       if (!currentOption || currentOption.category === 'HORMONAL_SYSTEMIC') {
         return hasUterus
-          ? 'עליית מדרגה במינון האסטרדיול העורי (למשל מ-1 ל-2 לחיצות Estrogel, או מ-2 ל-3–4 לחיצות / Evorel 75–100 לאחר שלילת תת-ספיגה עורית בבדיקת Serum Estradiol). שים/י לב לחוק הפרופורציונליות (BMS 2024): בעלייה למינון E2 בינוני-גבוה (3–4 לחיצות Estrogel או Evorel 75–100) חובה להעלות פרוגסטוגן ל-Utrogestan 200 מ"ג רציף / 300 מ"ג ציקלי ל-12 יום או מירנה 52 מ"ג!'
-          : 'עליית מדרגה במינון האסטרדיול (למשל הוספת לחיצת Estrogel או מעבר מ-Evorel 50 ל-75/100; אם עדיין אין תגובה – לבדוק רמת Estradiol בדם לשלילת תת-ספיגה עורית ולהחליף בין ג׳ל למדבקה).';
+          ? 'עליית מדרגה במינון האסטרדיול העורי (למשל מ-1 ל-2 מנות Estrogel, או מ-2 ל-3–4 מנות / מדבקת Evorel 100 או מדבקה וחצי של Evorel 50 לאחר שלילת תת-ספיגה עורית בבדיקת Serum Estradiol). שים/י לב לחוק הפרופורציונליות (BMS 2024): בעלייה למינון E2 בינוני-גבוה (3–4 מנות Estrogel או Evorel 100 / מדבקה וחצי של 50) חובה להעלות פרוגסטוגן ל-Utrogestan 200 מ"ג רציף / 300 מ"ג ציקלי ל-12 יום או מירנה 52 מ"ג!'
+          : 'עליית מדרגה במינון האסטרדיול (למשל הוספת מנת Estrogel או מעבר מ-Evorel 50 ל-Evorel 100 / מדבקה וחצי של 50; אם עדיין אין תגובה – לבדוק רמת Estradiol בדם לשלילת תת-ספיגה עורית ולהחליף בין ג׳ל למדבקה).';
       }
       return 'עליית מינון הדרגתית בטיפול הלא-הורמונלי (למשל ונלפקסין מ-37.5 ל-75 מ"ג או גאבאפנטין מ-300 ל-600 מ"ג בערב; לויוזה מינון קבוע של 45 מ"ג – אין להכפיל מינון!).';
 
     case 'REDUCE_DOSE':
-      return 'הפחתת מדרגת מינון (למשל ירידה מ-2 לחיצות Estrogel ללחיצה אחת או מ-Evorel 50 ל-Evorel 25) בשל רגישות בשדיים/גודש או איזון מלא ממושך, ומעקב תסמינים כעבור 8–12 שבועות.';
+      return 'הפחתת מדרגת מינון (למשל ירידה מ-2 מנות Estrogel למנה אחת או ממדבקת Evorel 50 שלמה לחצי מדבקת Evorel 50 = 25 מק"ג) בשל רגישות בשדיים/גודש או איזון מלא ממושך, ומעקב תסמינים כעבור 8–12 שבועות.';
 
     case 'SWITCH_DRUG_OR_ROUTE':
       return switchedToOption
@@ -153,7 +153,7 @@ export function suggestMedicationModificationText(
         : 'החלפת תכשיר / ציר מתן (למשל מפומי לעורי, או ממדבקה לג׳ל, או מעבר לחלופה לא-הורמונלית) וביקורת חוזרת בעוד 3 חודשים.';
 
     case 'ADD_LOCAL_TREATMENT':
-      return 'המשך הטיפול הסיסטמי הקיים + הוספת טיפול נרתיקי מקומי ממוקד ל-GSM (Vagifem 10mcg / Ovestin / Imvaggis / Intrarosa) פעמיים בשבוע לאחר שבועיים העמסה.';
+      return 'המשך הטיפול הסיסטמי הקיים + הוספת טיפול נרתיקי מקומי ממוקד ל-GSM (Vagifem 10mcg / Ovestin 0.1% / Intrarosa 6.5mg) בשילוב תכשיר לחות נרתיקי לפי צורך.';
 
     case 'TAPER_OR_STOP':
       return generateCessationProtocol(stage1.age < 45);

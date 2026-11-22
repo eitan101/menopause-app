@@ -42,7 +42,7 @@ export type ContraceptionMethod =
   | 'MIRENA_52MG'
   | 'LOW_DOSE_IUS_KYLEENA'
   | 'COPPER_IUD'
-  | 'POP_SLYND_CERAZETTE'
+  | 'POP_CERAZETTE'
   | 'CHC_PILL_PATCH_RING'
   | 'BARRIER_OR_STERILIZATION';
 
@@ -203,12 +203,12 @@ export interface PriorFailedTreatment {
   id: string;
   treatmentKey:
     | 'ORAL_COMBINED_NETA'     // אקטיבל / אוויאנה / נובופם / אנג'ליק
-    | 'ORAL_FEMOSTON'          // פמוסטון / פמוסטון קונטי
-    | 'EVOREL_PATCH'           // מדבקות אוורל / אוורל קונטי / סקווי
-    | 'ESTROGEL_SANDRENA'      // ג'ל אסטרוג'ל / סנדרנה
+    | 'ORAL_FEMOSTON'          // פמוסטון / פמוסטון קונטי / פרוגילוטון
+    | 'EVOREL_PATCH'           // מדבקות אוורל 50/100 / אוורל קונטי
+    | 'ESTROGEL_GEL'           // ג'ל אסטרוג'ל
     | 'UTROGESTAN_ORAL'        // אוטרוגסטן פומי
     | 'MIRENA_IUS'             // מירנה
-    | 'VEOZA_NK3'              // ויוזה / לינקואט
+    | 'VEOZA_NK3'              // ויוזה
     | 'SSRI_SNRI'              // ונלפקסין / SSRI
     | 'OTHER';
   customName: string;
@@ -416,8 +416,7 @@ export interface LocalGsmOption {
   id:
     | 'gsm_moisturizers_lubricants'
     | 'gsm_vaginal_estrogen'
-    | 'gsm_intrarosa_prasterone'
-    | 'gsm_ospemifene_oral';
+    | 'gsm_intrarosa_prasterone';
   recommended: boolean;
   isHormonal: boolean;
   titleHebrew: string;
@@ -502,7 +501,7 @@ export interface Stage2Recommendations {
   routeRationale: string[];
   rankedOptions: TreatmentOptionCard[];         // אך ורק אפשרויות מתאימות ובטוחות למטופלת!
   excludedReasonsAudit: string[];               // תיעוד שקיפות מנוע למה סוננו תרופות שנפסלו
-  localGsmOptions: LocalGsmOption[];            // תכשירי לחות מופרדים מאינטררוזה, אוספמיפן ואסטרוגן נרתיקי
+  localGsmOptions: LocalGsmOption[];            // תכשירי לחות מופרדים מאינטררוזה ואסטרוגן נרתיקי (תכשירים זמינים בישראל בלבד)
   /**
    * לפי NICE 2024 / BMS / IMS / ACOG 2026 / Srebnik:
    * בשלב 2 (התחלת טיפול ראשונית) טסטוסטרון סיסטמי אינו ניתן כקו ראשון, אלא קודם מאזנים אסטרוגן עורי (שלא מעלה SHBG) + GSM;

@@ -59,7 +59,7 @@ export function buildStage3TestosteroneOption(
     titleHebrew:
       'ניסיון טיפולי בטסטוסטרון עורי במינון נשי פיזיולוגי (עבור HSDD עמיד במעקב לאחר מיצוי אסטרוגן + GSM)',
     brandAndDoseHebrew:
-      'ג׳ל טסטוסטרון 1% (כגון AndroGel במינון נשי Off-label: ~5 מ"ג ליום = טיפה בגודל אפונה; שקית 50 מ"ג מספיקה ל-8–10 ימים)',
+      'ג׳ל טסטוסטרון 1% המשווק בישראל (AndroGel 50mg / Testomax במינון נשי Off-label: ~5 מ"ג ליום = טיפה בגודל אפונה; שקיק 50 מ"ג מספיק ל-8–10 ימים)',
     scheduleHebrew:
       'ניסיון מוגדר של 3–6 חודשים במריחה יומית על עור נקי ויבש בירך החיצונית או השוק התחתונה',
     prerequisitesHebrew: [
@@ -75,7 +75,7 @@ export function buildStage3TestosteroneOption(
       'הערכת תגובה קלינית בתום 3–6 חודשים: להפסיק אם אין שיפור בחשק המיני או אם מופיעים אקנה/שיעור יתר (ולשים לב להעדר מידע בטיחות לבבי/אונקולוגי ארוך-טווח מעבר לניסיון מבוקר).'
     ],
     patientInstructionsHebrew:
-      'טיפול ב-HSDD במעקב: מרחי טיפה קטנה בגודל אפונה של ג׳ל טסטוסטרון (שקית אחת של 50 מ"ג מספיקה ל-8 עד 10 ימים!) על עור נקי בירך החיצונית/שוק מדי יום, שטפי ידיים מיד במים וסבון, ובצעי בדיקת דם לרמת טסטוסטרון ו-SHBG בעוד 4–6 שבועות.'
+      'טיפול ב-HSDD במעקב: מרחי טיפה קטנה בגודל אפונה של ג׳ל טסטוסטרון (אנדרוג׳ל / טסטומקס – שקיק אחד של 50 מ"ג מספיק ל-8 עד 10 ימים!) על עור נקי בירך החיצונית/שוק מדי יום, שטפי ידיים מיד במים וסבון, ובצעי בדיקת דם לרמת טסטוסטרון ו-SHBG בעוד 4–6 שבועות.'
   };
 }
 
@@ -108,7 +108,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
   ) {
     estrogenDoseTier = 'MODERATE_HIGH_PHYSIOLOGIC';
     estrogenDoseTierReasonHebrew =
-      'POI / מנופאוזה מוקדמת או כירורגית מתחת לגיל 45: נדרש מינון אסטרדיול פיזיולוגי גבוה יותר (למשל Estrogel 2–4 לחיצות או Evorel 75–100) להגנה על העצם, העורקים והמוח – עם הכפלה פרופורציונלית של הפרוגסטוגן ברחם שמור!';
+      'POI / מנופאוזה מוקדמת או כירורגית מתחת לגיל 45: נדרש מינון אסטרדיול פיזיולוגי גבוה יותר (למשל Estrogel 2–4 מנות או Evorel 100 / מדבקה וחצי של Evorel 50) להגנה על העצם, העורקים והמוח – עם הכפלה פרופורציונלית של הפרוגסטוגן ברחם שמור!';
   } else if (data.age >= 60 || data.monthsSinceLastPeriod >= 120) {
     estrogenDoseTier = 'LOW';
     estrogenDoseTierReasonHebrew =
@@ -126,16 +126,16 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
 
   const estrogelDoseText =
     estrogenDoseTier === 'MODERATE_HIGH_PHYSIOLOGIC'
-      ? '2–3 לחיצות ביום (1.5–2.25 מ"ג E2; ניתן לעלות עד 4 לחיצות לפי תגובה ורמת E2 בדם)'
+      ? '2–3 מנות ביום (1.5–2.25 מ"ג E2; ניתן לעלות עד 4 מנות לפי תגובה ורמת E2 בדם)'
       : estrogenDoseTier === 'LOW'
-      ? 'לחיצה אחת ביום (0.75 מ"ג E2)'
-      : '1–2 לחיצות ביום (0.75–1.5 מ"ג E2)';
+      ? 'מנה אחת / חצי סרגל ביום (0.75 מ"ג E2)'
+      : '1–2 מנות ביום (0.75–1.5 מ"ג E2)';
 
   const evorelDoseText =
     estrogenDoseTier === 'MODERATE_HIGH_PHYSIOLOGIC'
-      ? 'מדבקת Evorel 75 או Evorel 100 פעמיים בשבוע'
+      ? 'מדבקת Evorel 100 (או מדבקה וחצי של Evorel 50 = 75 מק"ג) פעמיים בשבוע'
       : estrogenDoseTier === 'LOW'
-      ? 'מדבקת Evorel 25 (או חצי מדבקת 50) פעמיים בשבוע'
+      ? 'חצי מדבקת Evorel 50 (25 מק"ג בגזירה אלכסונית) פעמיים בשבוע'
       : 'מדבקת Evorel 50 פעמיים בשבוע';
 
   // 2. קביעת סוג המשטר הרחמי
@@ -270,7 +270,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
   }
 
   const gelFailed = findDisqualifyingPriorFailure(data.preferences.priorFailedTreatments, [
-    'ESTROGEL_SANDRENA'
+    'ESTROGEL_GEL'
   ]);
   const mirenaFailed = findDisqualifyingPriorFailure(data.preferences.priorFailedTreatments, ['MIRENA_IUS']);
   const oralFemostonFailed = findDisqualifyingPriorFailure(data.preferences.priorFailedTreatments, [
@@ -297,7 +297,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
   // בניית אופציות הורמונליות סיסטמיות מתאימות בלבד (ללא הצגת תרופות שנפסלו!)
   // =========================================================================
   if (!mhtBlocked && !meningiomaBlocksProgestogen) {
-    // --- אופציה הורמונלית 1: ג'ל אסטרדיול עורי (Estrogel / Sandrena) ---
+    // --- אופציה הורמונלית 1: ג'ל אסטרדיול עורי (Estrogel / אסטרוג'ל) ---
     if (!gelFailed) {
       let score = data.age >= 60 ? 74 : 93;
       const matchReasons: string[] = [];
@@ -327,7 +327,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
           score -= 16;
           progestogenText =
             regimenType === 'CONTINUOUS_COMBINED' ? utrogestanContinuousDose : utrogestanSequentialDose;
-          cons.push('תחת זריקות GLP-1 ספיגת כדור פרוגסטרון פומי עלולה להיפגע – מומלץ להעדיף התקן מירנה או מדבקה משולבת!');
+          cons.push('תחת זריקות GLP-1 ספיגת כדור פרוגסטרון פומי עלולה להיפגע – מומלץ להעדיף התקן מירנה או מדבקה משולבת (Evorel Conti בפוסט-מנופאוזה)!');
           patientSteps.push(
             `הגנת רירית הרחם: טלי ${progestogenText} לפני השינה על קיבה ריקה (בכל עליית מינון ב-GLP-1 יש לעדכן רופא/ה לצורך תגבור הגנה ל-4 שבועות).`
           );
@@ -373,9 +373,9 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
         suitabilityBadge: prefersNonHormonal ? 'CONDITIONAL' : score >= 85 ? 'RECOMMENDED_TOP' : 'GOOD_ALTERNATIVE',
         titleHebrew: needsEndometrialProtection
           ? blocksUtrogestan
-            ? 'ג׳ל אסטרדיול עורי (Estrogel / Sandrena) + דופסטון פומי'
-            : 'ג׳ל אסטרדיול עורי (Estrogel / Sandrena) + אוטרוגסטן מיקרוני'
-          : 'ג׳ל אסטרדיול עורי בלבד (Estrogel / Sandrena)',
+            ? 'ג׳ל אסטרדיול עורי (Estrogel) + דופסטון פומי'
+            : 'ג׳ל אסטרדיול עורי (Estrogel) + אוטרוגסטן מיקרוני'
+          : 'ג׳ל אסטרדיול עורי בלבד (Estrogel)',
         subtitleHebrew: 'בטיחות ווסקולרית ומטבולית מרבית עם גמישות במינון',
         routeLabelHebrew: 'עורי (ג׳ל יומי)',
         regimenLabelHebrew: needsEndometrialProtection
@@ -384,7 +384,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
             : 'משולב ציקלי'
           : 'אסטרוגן בלבד',
         israeliProductsSummary: {
-          primaryAgent: `Estrogel 0.06%: ${estrogelDoseText} (או Sandrena שקיק יומי שווה-ערך)`,
+          primaryAgent: `Estrogel 0.06% (אסטרוג׳ל): ${estrogelDoseText}`,
           secondaryProgestogenOrMonitor: progestogenText,
           scheduleHebrew: needsEndometrialProtection
             ? `מריחת ג׳ל יומית קבועה + ${progestogenText}`
@@ -398,7 +398,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
           'מעקב קליני בעוד 3 חודשים; בתת-תגובה תחת ג׳ל יש לבדוק טכניקת מריחה ורמת Estradiol בדם.'
       });
     } else {
-      excludedReasonsAudit.push(`ג׳ל אסטרדיול (Estrogel/Sandrena) סונן עקב ניסיון עבר שהופסק (${gelFailed.reasonStopped}).`);
+      excludedReasonsAudit.push(`ג׳ל אסטרוג׳ל (Estrogel) סונן עקב ניסיון עבר שהופסק (${gelFailed.reasonStopped}).`);
     }
 
     // --- אופציה הורמונלית 2: התקן מירנה 52 מ"ג + אסטרדיול עורי ---
@@ -484,12 +484,14 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
       excludedReasonsAudit.push(`התקן מירנה סונן עקב ניסיון עבר שהופסק (${mirenaFailed.reasonStopped}).`);
     }
 
-    // --- אופציה הורמונלית 3: מדבקות אסטרדיול עוריות (רק אם אין רגישות לדבק ולא נכשלו בעבר!) ---
+    // --- אופציה הורמונלית 3: מדבקות אסטרדיול עוריות הזמינות בישראל (Evorel 50 / 100 / Conti) ---
     if (!patchDisqualified) {
       let score = data.age >= 60 ? 72 : 89;
       const matchReasons: string[] = [];
+      // בישראל משווקת מדבקה משולבת רציפה Evorel Conti (פוסט-מנופאוזה בלבד)
       const useCombinedPatch =
         needsEndometrialProtection &&
+        isPostmenopausalOver1Year &&
         (blocksUtrogestan || data.medications.takingGlp1) &&
         estrogenDoseTier === 'STANDARD';
 
@@ -498,7 +500,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
         'שחרור אסטרדיול אחיד ויציב לאורך היממה – מפחית תנודות הורמונליות ומיגרנות, ללא סיכון VTE.'
       ];
       if (useCombinedPatch) {
-        pros.push('מדבקה משולבת (Evorel Conti / Sequi) מספקת גם פרוגסטין דרך העור – עוקפת בעיית ספיגה תחת GLP-1 וללא סויה/בוטנים!');
+        pros.push('מדבקה משולבת אוורל קונטי (Evorel Conti) מספקת גם פרוגסטין דרך העור – עוקפת בעיית ספיגה תחת GLP-1 וללא סויה/בוטנים!');
       }
       const cons: string[] = ['יש להדביק על עור יבש מתחת לקו המותניים ולהחליף צד בכל החלפה למניעת גירוי עורי.'];
 
@@ -515,19 +517,19 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
       const secondaryPatchProg = !needsEndometrialProtection
         ? undefined
         : useCombinedPatch
-        ? isPostmenopausalOver1Year
-          ? 'כלול במדבקת Evorel Conti (NETA 170 מק"ג)'
-          : 'כלול בערכת Evorel Sequi'
+        ? 'כלול במדבקת Evorel Conti (NETA 170 מק"ג)'
         : blocksUtrogestan
         ? isPostmenopausalOver1Year
           ? 'Duphaston 10 מ"ג טבליה ביום ברצף'
-          : 'Duphaston 10 מ"ג ליום למשך 14 ימים בחודש'
+          : 'Duphaston 10–20 מ"ג ליום למשך 14 ימים בחודש'
         : regimenType === 'CONTINUOUS_COMBINED'
         ? utrogestanContinuousDose
         : utrogestanSequentialDose;
 
       const patchSteps: string[] = [
-        `הדביקי מדבקה אחת מתחת לקו המותניים (ישבן או ירך עליונה – לעולם לא על או ליד השדיים!) על עור נקי, יבש וללא קרם גוף, והחליפי פעמיים בשבוע בימים קבועים (למשל ראשון ורביעי).`
+        `הדביקי מתחת לקו המותניים (ישבן או ירך עליונה – לעולם לא על או ליד השדיים!) על עור נקי, יבש וללא קרם גוף (${
+          useCombinedPatch ? 'מדבקת Evorel Conti אחת' : evorelDoseText
+        }), והחליפי פעמיים בשבוע בימים קבועים (למשל ראשון ורביעי).`
       ];
       if (secondaryPatchProg && !useCombinedPatch) {
         patchSteps.push(`הגנת רירית הרחם: טלי במקביל ${secondaryPatchProg}.`);
@@ -541,9 +543,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
         titleHebrew: !needsEndometrialProtection
           ? `מדבקות אסטרדיול בלבד (${evorelDoseText})`
           : useCombinedPatch
-          ? isPostmenopausalOver1Year
-            ? 'מדבקה משולבת אוורל קונטי (Evorel Conti)'
-            : 'מדבקה משולבת ציקלית אוורל סקווי (Evorel Sequi)'
+          ? 'מדבקה משולבת רציפה אוורל קונטי (Evorel Conti)'
           : `מדבקות אסטרדיול (${evorelDoseText}) + פרוגסטוגן מותאם`,
         subtitleHebrew: 'ספיגה עורית דו-שבועית יציבה ללא מעבר ראשון בכבד',
         routeLabelHebrew: 'עורי (מדבקה דו-שבועית)',
@@ -553,11 +553,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
           ? 'משולב רציף'
           : 'משולב ציקלי',
         israeliProductsSummary: {
-          primaryAgent: useCombinedPatch
-            ? isPostmenopausalOver1Year
-              ? 'Evorel Conti (E2 50mcg + NETA 170mcg)'
-              : 'Evorel Sequi'
-            : evorelDoseText,
+          primaryAgent: useCombinedPatch ? 'Evorel Conti (E2 50mcg + NETA 170mcg)' : evorelDoseText,
           secondaryProgestogenOrMonitor: secondaryPatchProg,
           scheduleHebrew: 'הדבקה מתחת לקו המותניים והחלפה פעמיים בשבוע בימים קבועים'
         },
@@ -568,13 +564,13 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
       });
     }
 
-    // --- אופציה הורמונלית 4: טבליות פומיות (מוצגת אך ורק אם מתן פומי מותר ולא נפסל!) ---
+    // --- אופציה הורמונלית 4: טבליות פומיות הזמינות בישראל (מוצגת אך ורק אם מתן פומי מותר ולא נפסל!) ---
     const allOralFailed = Boolean(oralFemostonFailed && oralNetaFailed && needsEndometrialProtection);
     if (routePreference !== 'TRANSDERMAL_MANDATORY' && !allOralFailed) {
       let score = routePreference === 'TRANSDERMAL_PREFERRED' ? 66 : 82;
       const matchReasons: string[] = [];
       const pros: string[] = [
-        'טבליה יומית פשוטה ונוחה באריזה אחת – מונעת שכחה של מרכיב הפרוגסטוגן.'
+        'נטילה פומית יומית פשוטה ונוחה לנשים המעדיפות כדור.'
       ];
       const cons: string[] = [
         'מעבר ראשון בכבד: עלייה קלה בסיכון VTE וברמות SHBG/TBG בהשוואה למתן עורי.'
@@ -590,13 +586,13 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
             ? 'Femoston Conti 0.5/2.5 טבליה ביום'
             : 'Femoston Conti 1/5 (או Duavive באי-סבילות לפרוגסטוגנים)'
           : isHighEstrogenTier
-          ? 'Femoston 2/10 טבליה ביום ברצף'
+          ? 'Estrofem 2mg יומי + Duphaston 10–20mg ל-14 יום בחודש (או Progyluton ציקלי; לחלופין Femoston 1/10)'
           : 'Femoston 1/10 טבליה ביום ברצף';
       } else if (!oralNetaFailed) {
         excludedReasonsAudit.push(`Femoston סונן עקב ניסיון עבר שהופסק (${oralFemostonFailed?.reasonStopped}).`);
         oralAgent = isPostmenopausalOver1Year
           ? 'Activelle 1/0.5 או Eviana 0.5/0.1 (או Duavive ללא פרוגסטוגן)'
-          : 'Novofem טבליה ביום';
+          : 'Novofem טבליה ביום (או Progyluton)';
       }
 
       if (oralNetaFailed && !oralFemostonFailed) {
@@ -630,9 +626,11 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
           ? 'אסטרדיול פומי בלבד (Estrofem / Progynova)'
           : isPostmenopausalOver1Year
           ? 'טבליה משולבת רציפה פומית (Femoston Conti / Duavive)'
-          : 'טבליה משולבת ציקלית פומית (Femoston 1/10 או 2/10)',
-        subtitleHebrew: 'נטילה פומית בכדור יומי אחד לנשים בסיכון קרישתי ומטבולי נמוך',
-        routeLabelHebrew: 'פומי (כדור אחד ביום)',
+          : isHighEstrogenTier
+          ? 'משטר פומי ציקלי במינון פיזיולוגי (Estrofem 2mg + Duphaston / Progyluton / Femoston 1/10)'
+          : 'טבליה משולבת ציקלית פומית (Femoston 1/10 / Novofem)',
+        subtitleHebrew: 'נטילה פומית לנשים בסיכון קרישתי ומטבולי נמוך',
+        routeLabelHebrew: 'פומי יומי',
         regimenLabelHebrew: !needsEndometrialProtection
           ? 'אסטרוגן בלבד'
           : isPostmenopausalOver1Year
@@ -640,15 +638,15 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
           : 'משולב ציקלי',
         israeliProductsSummary: {
           primaryAgent: oralAgent,
-          scheduleHebrew: 'טבליה אחת ביום בשעה קבועה ברצף בין חפיסות'
+          scheduleHebrew: 'נטילה יומית בשעה קבועה בהתאם לאריזת התכשיר'
         },
         prosHebrew: pros,
         consHebrew: cons,
         tailoredMatchReasons: matchReasons,
         patientHowToTakeHebrew: [
-          `טלי טבליה אחת של ${oralAgent} מדי יום בשעה קבועה, ברצף ללא הפסקה בין חפיסות.`,
+          `טלי ${oralAgent} מדי יום בשעה קבועה לפי הנחיית המרשם.`,
           ...(data.medications.takingLevothyroxine
-            ? ['מאחר שאת נוטלת אלטרוקסין, יש לבצע בדיקת דם ל-TSH כעבור 6–12 שבועות מתחילת הטיפול הפומי.']
+            ? ['מאחר שאת נוטלת לבותירוקסין (אלטרוקסין/יותירוקס/סינתרואיד), יש לבצע בדיקת דם ל-TSH כעבור 6–12 שבועות מתחילת הטיפול הפומי.']
             : [])
         ],
         monitoringNotesHebrew: data.medications.takingLevothyroxine
@@ -680,22 +678,21 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
   }
 
   // =========================================================================
-  // אופציות לא-הורמונליות מתאימות בלבד (מסננות תרופות שנפסלו בכבד / ניסיון עבר!)
+  // אופציות לא-הורמונליות הזמינות בישראל (מסננות תרופות שנפסלו בכבד / ניסיון עבר!)
   // =========================================================================
   const liverBlocked = data.medicalHistory.activeLiverDiseaseOrPorphyria || data.lftStatus === 'ABNORMAL';
 
-  // --- לא-הורמונלי 1: Veoza 45mg / Lynkuet 120mg (מוצג רק אם אין מחלת כבד ולא נכשל בעבר!) ---
+  // --- לא-הורמונלי 1: Veoza 45mg (Fezolinetant – רשומה ומשווקת בישראל; מוצגת רק אם אין מחלת כבד ולא נכשלה בעבר!) ---
   if (!liverBlocked && !veozaFailed) {
     let score = mhtBlocked || data.age >= 60 ? 94 : prefersNonHormonal ? 92 : 73;
     const matchReasons: string[] = [];
     const pros: string[] = [
-      'מנגנון לא-הורמונלי ייעודי (חסימת NK3 במרכז ויסות החום בהיפותלמוס) – אפס סיכון VTE או דימום רחמי.',
-      'הקלה מהירה מאוד בגלי חום והזעות לילה כבר מהשבוע הראשון לטיפול!',
-      'Lynkuet 120mg (אלינזנטנט) מוסיף שיפור מובהק בשינה ואושר גם תחת טיפול אנדוקריני בסרטן שד (OASIS-4).'
+      'מנגנון לא-הורמונלי ייעודי (חסימת קולטן NK3 במרכז ויסות החום בהיפותלמוס) – אפס סיכון VTE או דימום רחמי.',
+      'הקלה מהירה מאוד בגלי חום והזעות לילה כבר מהשבוע הראשון לטיפול!'
     ];
     const cons: string[] = [
-      'מחייב בדיקת תפקודי כבד (ALT, AST, בילירובין) לפני התחלה ובחודשים 1, 2, 3, 6 ו-9.',
-      'אינו מונע איבוד עצם ואינו מטפל ביובש נרתיקי (ניתן לשלב תכשיר מקומי מהרשימה למטה).'
+      'מחייבת בדיקת תפקודי כבד (ALT, AST, בילירובין) לפני התחלה ובחודשים 1, 2, 3, 6 ו-9 (הנחיית משרד הבריאות / EMA 2025).',
+      'אינה מונעת איבוד עצם ואינה מטפלת ביובש נרתיקי (ניתן לשלב תכשיר מקומי מהרשימה למטה).'
     ];
 
     if (mhtBlocked) matchReasons.push('בחירה לא-הורמונלית יעילה וממוקדת עבור מטופלת שבה MHT סיסטמי נפסל.');
@@ -704,18 +701,16 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
     if (sym.hasModerateSevereVms) score += 3;
 
     options.push({
-      id: 'opt_nonhormonal_nk3_veoza_lynkuet',
+      id: 'opt_nonhormonal_nk3_veoza',
       category: 'NON_HORMONAL_SYSTEMIC',
       rankScore: clampScore(score),
       suitabilityBadge: score >= 86 ? 'RECOMMENDED_TOP' : 'GOOD_ALTERNATIVE',
-      titleHebrew: 'חוסם קולטן NK3 לא-הורמונלי: ויוזה (Veoza 45mg) / לינקואט (Lynkuet 120mg)',
-      subtitleHebrew: 'טיפול ייעודי לא-הורמונלי במרכז ויסות החום בהיפותלמוס',
+      titleHebrew: 'חוסם קולטן NK3 לא-הורמונלי: ויוזה (Veoza 45mg – פזולינטנט)',
+      subtitleHebrew: 'טיפול ייעודי לא-הורמונלי הרשום בישראל הפועל במרכז ויסות החום בהיפותלמוס',
       routeLabelHebrew: 'פומי לא-הורמונלי',
       regimenLabelHebrew: 'לא-הורמונלי יומי',
       israeliProductsSummary: {
-        primaryAgent: sym.hasSignificantSleepIssue
-          ? 'Veoza 45mg פעם ביום (או Lynkuet 120mg בערב לגלי חום ושינה)'
-          : 'Veoza (Fezolinetant) 45mg טבליה אחת ביום בשעה קבועה',
+        primaryAgent: 'Veoza (Fezolinetant) 45mg טבליה אחת ביום בשעה קבועה',
         secondaryProgestogenOrMonitor: 'ניטור LFTs בדם (ALT/AST/Bilirubin): בסיס, חודש 1, 2, 3, 6 ו-9',
         scheduleHebrew: 'טבליה אחת ביום בשעה קבועה'
       },
@@ -732,7 +727,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
   } else {
     excludedReasonsAudit.push(
       liverBlocked
-        ? 'ויוזה / לינקואט (חוסמי NK3) סוננו עקב מחלת כבד או תפקודי כבד חריגים.'
+        ? 'ויוזה (Veoza – חוסם NK3) סוננה עקב מחלת כבד או תפקודי כבד חריגים.'
         : `ויוזה סוננה עקב ניסיון עבר שהופסק (${veozaFailed?.reasonStopped}).`
     );
   }
@@ -804,7 +799,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
     const allowOxy = data.age < 65 && (data.symptoms['14']?.severity || 0) >= 2;
     if (allowOxy) {
       score += 4;
-      matchReasons.push('אוקסיבוטינין מספק מענה משולב להזעת יתר ולדחיפות במתן שתן.');
+      matchReasons.push('אוקסיבוטינין (נוביטרופן) מספק מענה משולב להזעת יתר ולדחיפות במתן שתן.');
     }
 
     options.push({
@@ -813,14 +808,14 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
       rankScore: clampScore(score),
       suitabilityBadge: score >= 84 ? 'RECOMMENDED_TOP' : 'GOOD_ALTERNATIVE',
       titleHebrew: allowOxy
-        ? 'גאבאפנטין לילי (300–900 מ"ג) / אוקסיבוטינין + פרוטוקול CBT-MENOS'
+        ? 'גאבאפנטין לילי (300–900 מ"ג) / אוקסיבוטינין (נוביטרופן) + פרוטוקול CBT-MENOS'
         : 'גאבאפנטין לילי (300–900 מ"ג) + פרוטוקול CBT-MENOS והיפנוזה קלינית',
       subtitleHebrew: 'טיפול לא-הורמונלי להזעות לילה, שינה וויסות קוגניטיבי-התנהגותי',
       routeLabelHebrew: 'פומי לא-הורמונלי + התנהגותי',
       regimenLabelHebrew: 'מותאם תסמין מוביל',
       israeliProductsSummary: {
         primaryAgent: allowOxy
-          ? 'Gabapentin 300mg לפני השינה (או Oxybutynin 2.5–5mg) + CBT-MENOS'
+          ? 'Gabapentin 300mg לפני השינה (או Oxybutynin / נוביטרופן 2.5–5mg) + CBT-MENOS'
           : 'Gabapentin 300mg לפני השינה (טיטרציה עד 600–900mg) + תוכנית CBT-MENOS',
         scheduleHebrew: 'נטילת ערב לפני השינה + 4–6 מפגשי CBT ממוקד גיל המעבר'
       },
@@ -839,7 +834,7 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
   options.sort((a, b) => b.rankScore - a.rankScore);
 
   // =========================================================================
-  // טיפולים מקומיים ל-GSM – מופרדים לחלוטין (תכשירי לחות ≠ אינטררוזה ≠ אסטרוגן נרתיקי ≠ אוספמיפן) ובחירה מרובה!
+  // טיפולים מקומיים ל-GSM הזמינים בישראל – מופרדים לחלוטין (תכשירי לחות ≠ אינטררוזה ≠ אסטרוגן נרתיקי) ובחירה מרובה!
   // =========================================================================
   const localGsmOptions: LocalGsmOption[] = [];
   const hasBreastCaOrEndocrineTx =
@@ -847,13 +842,14 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
     data.medications.takingTamoxifen ||
     data.medications.takingAromataseInhibitors;
 
-  // 1. תכשירי לחות נרתיקיים וחומרי סיכה (לא-הורמונלי – מופרד מאינטררוזה, מתאים ל-100% מהמטופלות!)
+  // 1. תכשירי לחות נרתיקיים וחומרי סיכה הזמינים בישראל (לא-הורמונלי – מופרד מאינטררוזה, מתאים ל-100% מהמטופלות!)
   localGsmOptions.push({
     id: 'gsm_moisturizers_lubricants',
     recommended: sym.hasSignificantGsm,
     isHormonal: false,
     titleHebrew: 'תכשירי לחות נרתיקיים וחומצה היאלורונית + חומרי סיכה (לא-הורמונלי)',
-    brandAndDoseHebrew: 'תכשיר לחות קבוע (Replens / Gynomunal / חומצה היאלורונית) + מסכך על בסיס מים או סיליקון ביחסים',
+    brandAndDoseHebrew:
+      'תכשיר לחות קבוע הזמין בישראל (גינומונל Gynomunal / ואגיזן Vagisan / מולטי-ג׳ין Multi-Gyn) + מסכך על בסיס מים או סיליקון ביחסים',
     scheduleHebrew: 'תכשיר לחות 2–3 פעמים בשבוע בקביעות + חומר סיכה בכל מגע מיני (ניתן לשילוב עם כל תכשיר אחר!)',
     prosHebrew: [
       '100% נטול הורמונים ובטוח לחלוטין בכל מצב רפואי (כולל סרטן שד ומעכבי ארומטאז).',
@@ -861,19 +857,19 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
     ],
     cautionsHebrew: ['להקפיד על תכשיר איזואוסמולרי ב-pH חומצי מותאם לנרתיק.'],
     patientInstructionsHebrew:
-      'שימוש בתכשיר לחות נרתיקי (כגון Replens / חומצה היאלורונית) 2–3 פעמים בשבוע בקביעות לשיקום הלחות, ובנוסף חומר סיכה (מים/סיליקון) בעת קיום יחסי מין.'
+      'שימוש בתכשיר לחות נרתיקי (כגון גינומונל / ואגיזן / מולטי-ג׳ין / חומצה היאלורונית) 2–3 פעמים בשבוע בקביעות לשיקום הלחות, ובנוסף חומר סיכה (מים/סיליקון) בעת קיום יחסי מין.'
   });
 
-  // 2. אסטרוגן נרתיקי מקומי (מוסתר תחת מעכבי ארומטאז פעילים ללא אישור אונקולוגי; מותר בטמוקסיפן עם הערת תיאום לפי NICE 2024)
+  // 2. אסטרוגן נרתיקי מקומי הזמין בישראל: Vagifem 10mcg / Ovestin 0.1%
   if (!data.medications.takingAromataseInhibitors) {
     localGsmOptions.push({
       id: 'gsm_vaginal_estrogen',
       recommended: sym.hasSignificantGsm && !data.medicalHistory.breastCancerHistory,
       isHormonal: true,
-      titleHebrew: 'אסטרוגן נרתיקי מקומי (Vagifem 10mcg / Ovestin / Imvaggis 0.03mg)',
+      titleHebrew: 'אסטרוגן נרתיקי מקומי (Vagifem 10mcg / Ovestin 0.1%)',
       brandAndDoseHebrew: data.medicalHistory.breastCancerHistory
-        ? 'Imvaggis 0.03mg אסטריול אולטרה-נמוך / Vagifem 10mcg (בתיאום אונקולוגי לאחר מיצוי לחות)'
-        : 'טבליות וגיפם 10 מק"ג / קרם או פתילות אובסטין / אימווגיס 0.03 מ"ג',
+        ? 'Vagifem 10mcg טבליות נרתיקיות / Ovestin 0.1% קרם נרתיקי (בתיאום אונקולוגי לאחר מיצוי לחות)'
+        : 'טבליות נרתיקיות וגיפם 10 מק"ג (Vagifem) או קרם נרתיקי אובסטין 0.1% (Ovestin)',
       scheduleHebrew: 'פעם ביום לשבועיים (העמסה), ולאחר מכן פעמיים בשבוע בקביעות לטווח ארוך',
       prosHebrew: [
         'הטיפול היעיל ביותר ליובש נרתיקי, כאבים ביחסים, דחיפות במתן שתן ומניעת דלקות שתן חוזרות.',
@@ -883,13 +879,13 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
         ? ['בהיסטוריה של סרטן שד יש למצות לחות נרתיקית תחילה ולתאם עם האונקולוג/ית (לפי NICE 2024 אפשרי בייחוד תחת טמוקסיפן או ב-ER שלילי).']
         : ['טיפול אחזקה מתמשך – בהפסקתו היובש צפוי לחזור.'],
       patientInstructionsHebrew:
-        'החדירי לנרתיק טבליית וגיפם 10 מק"ג / מריחת אובסטין / פתילת אימווגיס פעם ביום לפני השינה למשך שבועיים ראשונים, ולאחר מכן פעמיים בשבוע בקביעות.'
+        'החדירי לנרתיק טבליית וגיפם 10 מק"ג או מריחת קרם אובסטין פעם ביום לפני השינה למשך שבועיים ראשונים, ולאחר מכן פעמיים בשבוע בקביעות.'
     });
   } else {
     excludedReasonsAudit.push('אסטרוגן נרתיקי מקומי לא הוצג כבחירה אוטומטית בשל נטילת מעכב ארומטאז פעיל (קו ראשון לחות לא-הורמונלית; דורש אישור אונקולוגי פרטני).');
   }
 
-  // 3. אינטררוזה – פראסטרון נרתיקי (מופרד לחלוטין מתכשירי הלחות! מוצג רק אם אין סרטן שד ובפוסט-מנופאוזה)
+  // 3. אינטררוזה – פראסטרון נרתיקי (רשומה בישראל! מופרדת לחלוטין מתכשירי הלחות; מוצגת רק אם אין סרטן שד ובפוסט-מנופאוזה)
   if (!hasBreastCaOrEndocrineTx && isPostmenopausalOver1Year) {
     localGsmOptions.push({
       id: 'gsm_intrarosa_prasterone',
@@ -905,21 +901,6 @@ export function formulateTreatment(data: Stage1Data): Stage2Recommendations {
       cautionsHebrew: ['אין לשלב בו-זמנית באותו לילה עם טבליית אסטרוגן נרתיקי תוך-נרתיקי (לבחור אחד מהם + לחות לפי צורך).'],
       patientInstructionsHebrew:
         'החדירי פתילה אחת של אינטררוזה 6.5 מ"ג לנרתיק מדי ערב לפני השינה.'
-    });
-  }
-
-  // 4. אוספמיפן פומי (מוצג רק בפוסט-מנופאוזה ללא סרטן שד וללא סיכון VTE)
-  if (!hasBreastCaOrEndocrineTx && isPostmenopausalOver1Year && !vte.mandatoryTransdermal && data.bmi < 30) {
-    localGsmOptions.push({
-      id: 'gsm_ospemifene_oral',
-      recommended: false,
-      isHormonal: true,
-      titleHebrew: 'אוספמיפן פומי ל-GSM (Senshio 60mg)',
-      brandAndDoseHebrew: 'טבליות Senshio (Ospemifene) 60 מ"ג בנטילה פומית',
-      scheduleHebrew: 'טבליה אחת ביום עם האוכל',
-      prosHebrew: ['פתרון בכדור פומי לנשים עם GSM שאינן מעוניינות במריחה/החדרה נרתיקית.'],
-      cautionsHebrew: ['SERM פומי – עלול להחמיר זמנית גלי חום אצל חלק מהנשים.'],
-      patientInstructionsHebrew: 'טלי טבליה אחת של סנשיו 60 מ"ג פעם ביום עם האוכל.'
     });
   }
 

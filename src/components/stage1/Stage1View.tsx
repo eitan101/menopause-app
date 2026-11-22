@@ -63,13 +63,13 @@ interface Stage1ViewProps {
 }
 
 const PRIOR_TREATMENT_LABELS: Record<PriorFailedTreatment['treatmentKey'], string> = {
-  ESTROGEL_SANDRENA: 'ג׳ל אסטרדיול (אסטרוג׳ל / סנדרנה)',
-  EVOREL_PATCH: 'מדבקות אוורל / אוורל קונטי / סקווי',
+  ESTROGEL_GEL: 'ג׳ל אסטרדיול (אסטרוג׳ל)',
+  EVOREL_PATCH: 'מדבקות אוורל 50/100 / אוורל קונטי',
   UTROGESTAN_ORAL: 'אוטרוגסטן פומי',
   MIRENA_IUS: 'התקן מירנה',
-  ORAL_FEMOSTON: 'פמוסטון / פמוסטון קונטי',
+  ORAL_FEMOSTON: 'פמוסטון 1/10 / פמוסטון קונטי / פרוגילוטון',
   ORAL_COMBINED_NETA: 'אקטיבל / אוויאנה / נובופם / אנג׳ליק',
-  VEOZA_NK3: 'ויוזה (Fezolinetant)',
+  VEOZA_NK3: 'ויוזה (Veoza / Fezolinetant)',
   SSRI_SNRI: 'ונלפקסין / ציפרלקס / SSRI-SNRI',
   OTHER: 'טיפול אחר'
 };
@@ -510,10 +510,10 @@ export const Stage1View: React.FC<Stage1ViewProps> = ({
                   >
                     <option value="NONE">ללא אמצעי מניעה</option>
                     <option value="MIRENA_52MG">התקן מירנה 52 מ"ג (Mirena)</option>
-                    <option value="LOW_DOSE_IUS_KYLEENA">התקן מינון נמוך (Kyleena / Jaydess)</option>
+                    <option value="LOW_DOSE_IUS_KYLEENA">התקן מינון נמוך (Kyleena / Janess – קיילינה / ג׳נס)</option>
                     <option value="COPPER_IUD">התקן נחושת לא-הורמונלי</option>
-                    <option value="POP_SLYND_CERAZETTE">גלולות פרוגסטין בלבד (Slynd / Cerazette)</option>
-                    <option value="CHC_PILL_PATCH_RING">אמצעי משולב CHC (גלולה / מדבקה / טבעת)</option>
+                    <option value="POP_CERAZETTE">גלולות פרוגסטין בלבד (סרזט / פומיניק / דיאמילה)</option>
+                    <option value="CHC_PILL_PATCH_RING">אמצעי משולב CHC (גלולה / מדבקת אוורה / נובהרינג)</option>
                     <option value="BARRIER_OR_STERILIZATION">קונדום / חוצץ / קשירת חצוצרות / וזקטומיה</option>
                   </select>
                 </div>
@@ -1389,7 +1389,7 @@ export const Stage1View: React.FC<Stage1ViewProps> = ({
                         checked={data.medicalHistory.patchAdhesiveSensitivity}
                         onChange={(e) => updateMedical({ patchAdhesiveSensitivity: e.target.checked })}
                       />
-                      <span>רגישות עורית לדבק מדבקות (תיעדוף ג׳ל אסטרוג׳ל/סנדרנה)</span>
+                      <span>רגישות עורית לדבק מדבקות (תיעדוף ג׳ל אסטרוג׳ל)</span>
                     </label>
                     <input
                       type="text"

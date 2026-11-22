@@ -242,7 +242,15 @@ export function buildPatientIntakeEmailPackage(
       s1.hadHysterectomy ? 'כן' : 'לא'
     } | כריתת שחלות: ${s1.hadBsoOrRrso ? 'כן' : 'לא'}`,
     `- וסת אחרונה: ${s1.lastPeriodDate || 'לא צוין'} (לפני כ-${s1.monthsSinceLastPeriod || 0} חודשים) | אמצעי מניעה: ${
-      s1.contraception.currentMethod
+      {
+        NONE: 'ללא',
+        MIRENA_52MG: 'התקן הורמונלי מירנה (Mirena)',
+        LOW_DOSE_IUS_KYLEENA: 'התקן הורמונלי קיילינה / ג׳נס',
+        COPPER_IUD: 'התקן נחושת',
+        POP_CERAZETTE: 'גלולות פרוגסטרון בלבד (סרזט / פומיניק / דיאמילה)',
+        CHC_PILL_PATCH_RING: 'גלולות משולבות / מדבקת אוורה / נובהרינג',
+        BARRIER_OR_STERILIZATION: 'אמצעי חציצה / קשירת חצוצרות'
+      }[s1.contraception.currentMethod] || 'ללא'
     }`,
     ``,
     `3. תסמינים שסומנו על ידי המטופלת (${activeSymptoms.length} מתוך 19):`

@@ -60,11 +60,11 @@ export function evaluateContraceptionAndMirena(data: Stage1Data): ContraceptionA
   let nonProtectiveProgestogenWarning: string | undefined;
   if (contraception.currentMethod === 'LOW_DOSE_IUS_KYLEENA' && !hadHysterectomy) {
     nonProtectiveProgestogenWarning =
-      'התקן הורמונלי במינון נמוך (Kyleena / Jaydess) יעיל למניעת הריון אך אינו מאושר להגנה על רירית הרחם תחת אסטרוגן סיסטמי (MHT)! נדרשת הוספת פרוגסטוגן סיסטמי או החלפה למירנה 52 מ"ג.';
+      'התקן הורמונלי במינון נמוך (Kyleena / Janess – קיילינה / ג׳נס) יעיל למניעת הריון אך אינו מאושר להגנה על רירית הרחם תחת אסטרוגן סיסטמי (MHT)! נדרשת הוספת פרוגסטוגן סיסטמי או החלפה למירנה 52 מ"ג.';
     summaryPoints.push(nonProtectiveProgestogenWarning);
-  } else if (contraception.currentMethod === 'POP_SLYND_CERAZETTE' && !hadHysterectomy) {
+  } else if (contraception.currentMethod === 'POP_CERAZETTE' && !hadHysterectomy) {
     nonProtectiveProgestogenWarning =
-      'גלולות פרוגסטין בלבד למניעת הריון (Slynd / Cerazette / Microlut) אינן מספקות הגנה מוכחת על רירית הרחם כחלק ממשטר MHT! אין להסתמך עליהן מול אסטרוגן סיסטמי.';
+      'גלולות פרוגסטין בלבד למניעת הריון (סרזט / פומיניק / דיאמילה – Desogestrel) אינן מספקות הגנה מוכחת על רירית הרחם כחלק ממשטר MHT! אין להסתמך עליהן מול אסטרוגן סיסטמי.';
     summaryPoints.push(nonProtectiveProgestogenWarning);
   }
 
@@ -105,7 +105,7 @@ export function evaluateContraceptionAndMirena(data: Stage1Data): ContraceptionA
     if (effectiveMonthsAmenorrhea < 12) {
       needsContraception = true;
       contraceptionRuleHebrew = `גיל 50–54 (${age}): נדרש אמצעי מניעה עד 12 חודשי אל-ווסת ספונטנית רצופים (כעת ${effectiveMonthsAmenorrhea} חודשים). HRT אינו מונע הריון!`;
-      if (contraception.currentMethod === 'POP_SLYND_CERAZETTE') {
+      if (contraception.currentMethod === 'POP_CERAZETTE') {
         if (fshLevel && fshLevel > 30) {
           contraceptionRuleHebrew += ` רמת FSH מתועדת (${fshLevel} IU/L > 30) – ניתן להמשיך POP שנה נוספת ואז להפסיק בבטחה.`;
         } else {
@@ -184,7 +184,7 @@ export function evaluateSTRAWStage(data: Stage1Data): STRAWAssessment {
       code: 'POI (<40)',
       hebrewName: 'חשד/אבחנת אי-ספיקה שחלתית מוקדמת (POI < 40)',
       clinicalDescription:
-        'הפרעת מחזור ≥4 חודשים מתחת לגיל 40. חובה טיפול הורמונלי תחליפי במינון פיזיולוגי גבוה יותר מהרגיל (למשל Evorel 75-100 / Estrogel 2-3 לחיצות / Femoston 2/10) להגנה על העצם, הלב והמוח לפחות עד גיל המנופאוזה הטבעי (~51).',
+        'הפרעת מחזור ≥4 חודשים מתחת לגיל 40. חובה טיפול הורמונלי תחליפי במינון פיזיולוגי גבוה יותר מהרגיל (למשל Evorel 100 / מדבקה וחצי של Evorel 50 / Estrogel 2–3 מנות / Estrofem 2mg + פרוגסטוגן מותאם או Progyluton) להגנה על העצם, הלב והמוח לפחות עד גיל המנופאוזה הטבעי (~51).',
       fshRequired: fshLevel === undefined || fshLevel <= 25,
       fshNote:
         fshLevel && fshLevel > 25

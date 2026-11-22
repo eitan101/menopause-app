@@ -344,6 +344,19 @@ export function normalizeStage1Data(s1RawInput: any): Stage1Data {
     ethnicity = String(s1Raw.ethnicity || '').includes('אשכנז') ? 'ASHKENAZI' : 'OTHER';
   }
 
+  const rawContraMethod = s1Raw.contraception?.currentMethod;
+  const normalizedContraMethod =
+    rawContraMethod === 'POP_SLYND_CERAZETTE'
+      ? 'POP_CERAZETTE'
+      : rawContraMethod || blankS1.contraception.currentMethod;
+
+  const normalizedPriorFailed = Array.isArray(s1Raw.preferences?.priorFailedTreatments)
+    ? s1Raw.preferences.priorFailedTreatments.map((f: any) => ({
+        ...f,
+        treatmentKey: f?.treatmentKey === 'ESTROGEL_SANDRENA' ? 'ESTROGEL_GEL' : f?.treatmentKey
+      }))
+    : [];
+
   return {
     ...blankS1,
     ...s1Raw,
@@ -352,7 +365,8 @@ export function normalizeStage1Data(s1RawInput: any): Stage1Data {
     symptoms: mergedSymptoms,
     contraception: {
       ...blankS1.contraception,
-      ...(s1Raw.contraception || {})
+      ...(s1Raw.contraception || {}),
+      currentMethod: normalizedContraMethod
     },
     medicalHistory,
     medications,
@@ -364,9 +378,7 @@ export function normalizeStage1Data(s1RawInput: any): Stage1Data {
     preferences: {
       ...blankS1.preferences,
       ...(s1Raw.preferences || {}),
-      priorFailedTreatments: Array.isArray(s1Raw.preferences?.priorFailedTreatments)
-        ? s1Raw.preferences.priorFailedTreatments
-        : []
+      priorFailedTreatments: normalizedPriorFailed
     },
     stage1PatientInstructionsFreeText: s1Raw.stage1PatientInstructionsFreeText || ''
   };
@@ -378,7 +390,7 @@ export function createInitialRecord(blank = false): PatientRecord {
   const today = new Date().toISOString().slice(0, 10);
 
   return {
-    version: '2.2.0',
+    version: '2.3.0',
     recordSessionId: `session_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     lastUpdated: new Date().toISOString(),
     activeStage: 1,
@@ -408,15 +420,23 @@ export function createInitialRecord(blank = false): PatientRecord {
   };
 }
 
+function normalizePrimaryOptionId(id?: string): string {
+  if (!id) return '';
+  if (id === 'opt_nonhormonal_nk3_veoza_lynkuet') return 'opt_nonhormonal_nk3_veoza';
+  if (id === 'fu_continue_opt_nonhormonal_nk3_veoza_lynkuet') return 'fu_continue_opt_nonhormonal_nk3_veoza';
+  return id;
+}
+
 function normalizeSelectedPlanObj(rawPlan: any): PatientRecord['selectedPlan'] {
   if (!rawPlan || typeof rawPlan !== 'object') return undefined;
-  const gsmIds = Array.isArray(rawPlan.selectedGsmOptionIds)
+  const rawGsmIds = Array.isArray(rawPlan.selectedGsmOptionIds)
     ? rawPlan.selectedGsmOptionIds
     : rawPlan.selectedGsmOptionId
     ? [rawPlan.selectedGsmOptionId]
     : [];
+  const gsmIds = rawGsmIds.filter((id: string) => id !== 'gsm_ospemifene_oral');
   return {
-    selectedPrimaryOptionId: rawPlan.selectedPrimaryOptionId || '',
+    selectedPrimaryOptionId: normalizePrimaryOptionId(rawPlan.selectedPrimaryOptionId),
     selectedGsmOptionIds: gsmIds,
     selectedComplementaryIds: Array.isArray(rawPlan.selectedComplementaryIds)
       ? rawPlan.selectedComplementaryIds

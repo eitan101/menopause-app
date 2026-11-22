@@ -84,8 +84,11 @@ try {
   workflowMod.testUnifiedLongitudinalVisitWorkflow();
   console.log('✓ [UNIFIED-VISIT-JOURNAL] PASS — ביקור #1 כמקרה פרטי של מעקב, סימון שינויים בביקור #2 וסיכום הטיפול המלא לאחר העדכון');
 
+  workflowMod.testIsraeliFormularyCompliance(rootDir);
+  console.log('✓ [ISRAELI-FORMULARY-ONLY] PASS — אימות זמינות בישראל: 0 תרופות או חוזקים שאינם משווקים בארץ בכל קובצי האפליקציה');
+
   console.log('-------------------------------------------------------------------');
-  console.log('ALL CLINICAL SCENARIOS & WORKFLOW TESTS PASSED! (12/12)');
+  console.log('ALL CLINICAL SCENARIOS, WORKFLOW & ISRAELI FORMULARY TESTS PASSED! (13/13)');
   console.log('===================================================================');
 } finally {
   if (fs.existsSync(tmpBundlePath)) {

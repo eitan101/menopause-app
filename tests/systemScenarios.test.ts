@@ -141,7 +141,7 @@ export function testTcSys01_SuboptimalActivelleMultiGsmAndTestosterone(): void {
 
   const s2Output = buildStage2PatientInstructions(s1, recs, plan);
   assertCondition(s2Output.formattedPlainText.includes('וגיפם'), 'Stage 2 output must include selected vaginal estrogen');
-  assertCondition(s2Output.formattedPlainText.includes('Replens'), 'Stage 2 output must include co-selected moisturizer');
+  assertCondition(s2Output.formattedPlainText.includes('גינומונל'), 'Stage 2 output must include co-selected Israeli moisturizer');
   assertCondition(
     s2Output.formattedPlainText.includes('למרוח את הג׳ל בבוקר'),
     'Stage 2 output must include physician free text'
@@ -504,7 +504,7 @@ export function testTcSys06_LatePostmenopauseAge62PreventAndVeozaMonitoring(): v
 
   const recs = formulateTreatment(s1);
   assertCondition(
-    recs.rankedOptions[0].id === 'opt_nonhormonal_nk3_veoza_lynkuet',
+    recs.rankedOptions[0].id === 'opt_nonhormonal_nk3_veoza',
     'Non-hormonal Veoza should rank #1 for newly presenting 62yo 11y post-FMP with CV risk factors'
   );
   assertCondition(
@@ -516,7 +516,7 @@ export function testTcSys06_LatePostmenopauseAge62PreventAndVeozaMonitoring(): v
   const fu = evaluateFollowUpDecisionSuite({
     stage1Data: s1,
     selectedPlan: {
-      selectedPrimaryOptionId: 'opt_nonhormonal_nk3_veoza_lynkuet',
+      selectedPrimaryOptionId: 'opt_nonhormonal_nk3_veoza',
       selectedGsmOptionIds: [],
       includeTestosterone: false,
       selectionRationaleTags: [],
@@ -538,7 +538,7 @@ export function testTcSys06_LatePostmenopauseAge62PreventAndVeozaMonitoring(): v
 
   assertCondition(
     !fu.rankedFollowUpOptions.some((o) => o.id.includes('nk3')),
-    'Veoza/Lynkuet must be immediately disqualified & removed when ALT/AST > 3x ULN!'
+    'Veoza must be immediately disqualified & removed when ALT/AST > 3x ULN!'
   );
   const s3Out = buildStage3PatientInstructions(s1, {
     updatedRegimenText: fu.rankedFollowUpOptions[0].titleHebrew,
@@ -666,8 +666,8 @@ export function testTcSys08_BreastCancerTamoxifenParoxetineBlockAndGsmSeparation
     'ZERO hormonal systemic options may be displayed to a breast cancer patient!'
   );
   assertCondition(
-    !recs.localGsmOptions.some((g) => g.id === 'gsm_intrarosa_prasterone' || g.id === 'gsm_ospemifene_oral'),
-    'Intrarosa and Ospemifene must be excluded in breast cancer'
+    !recs.localGsmOptions.some((g) => g.id === 'gsm_intrarosa_prasterone'),
+    'Intrarosa must be excluded in breast cancer'
   );
   assertCondition(recs.testosteroneOption === undefined, 'Systemic Testosterone must be hidden in breast cancer');
 

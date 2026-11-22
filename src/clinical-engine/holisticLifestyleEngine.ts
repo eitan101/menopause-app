@@ -217,7 +217,7 @@ export function buildHolisticCareSuite(data: Stage1Data): HolisticCareSuite {
     data.medications.takingEnzymeInducers ||
     data.medications.takingSsriOrSnri ||
     data.contraception.currentMethod === 'CHC_PILL_PATCH_RING' ||
-    data.contraception.currentMethod === 'POP_SLYND_CERAZETTE';
+    data.contraception.currentMethod === 'POP_CERAZETTE';
 
   const herbalItems: HerbalBotanicalGuidanceItem[] = [
     {
@@ -226,7 +226,7 @@ export function buildHolisticCareSuite(data: Stage1Data): HolisticCareSuite {
         hasBreastCaOrOncologicMeds || hasLiverIssue
           ? 'CONTRAINDICATED_FOR_PATIENT'
           : 'CAUTIOUS_OPTION',
-      titleHebrew: 'קוהוש שחור (Black Cohosh – Cimicifuga / Actaea racemosa)',
+      titleHebrew: 'קוהוש שחור (Black Cohosh – Cimicifuga / Actaea racemosa, כגון רמיפמין)',
       evidenceSummaryHebrew:
         'לפי BMS 2026 ו-NICE, חלק מהמחקרים הדגימו הקלה מסוימת בגלי חום בנשים ללא סרטן שד (בבחירת מיצוי מתוקנן ומפוקח בלבד; ב-ACOG 2026 מצוין כי כלל הראיות אינן אחידות).',
       safetyAndInteractionsHebrew: hasBreastCaOrOncologicMeds
@@ -263,7 +263,7 @@ export function buildHolisticCareSuite(data: Stage1Data): HolisticCareSuite {
           ? 'איסור מוחלט למטופלת זו! היפריקום הוא משרן חזק של CYP3A4 ו-P-gp, מזרז פירוק טמוקסיפן ומבטל את יעילותו האונקולוגית (BMS 2026, NICE 2024)!'
           : interactsWithStJohnsWort
           ? 'אסור לשילוב אצל מטופלת זו! היפריקום משרה בעוצמה אנזימי כבד (CYP3A4) ועלול לפגוע ביעילות התרופות הקבועות שלה (נוגדי קרישה / אנטי-אפילפטיים / אמצעי מניעה הורמונליים) או לגרום תסמונת סרוטונין עם SSRI/SNRI!'
-          : 'BMS 2026 ו-Red Whale #14 מזהירים מפני שימוש במקביל ל-HRT פומי, גלולות, ויוזה/לינקואט, נוגדי קרישה או SSRI/SNRI עקב השראת CYP3A4 חזקה ואינטראקציות מסכנות.',
+          : 'BMS 2026 ו-Red Whale #14 מזהירים מפני שימוש במקביל ל-HRT פומי, גלולות, ויוזה (Veoza), נוגדי קרישה או SSRI/SNRI עקב השראת CYP3A4 חזקה ואינטראקציות מסכנות.',
       sourceCitation:
         'BMS Non-Hormonal Consensus (July 2026) §St John’s Wort; Red Whale #14 (Drug Interactions); NICE NG23 (2024)'
     }

@@ -217,3 +217,68 @@ export function testUnifiedLongitudinalVisitWorkflow(): void {
     'EMR export must include chronological visit journal and full active treatment summaries'
   );
 }
+
+export function testIsraeliFormularyCompliance(rootDir: string): void {
+  const bannedNonIsraeliTerms = [
+    'Sandrena',
+    'סנדרנה',
+    'Lynkuet',
+    'לינקואט',
+    'Elinzanetant',
+    'אלינזנטנט',
+    'Senshio',
+    'סנשיו',
+    'Ospemifene',
+    'אוספמיפן',
+    'Imvaggis',
+    'אימווגיס',
+    'Evorel Sequi',
+    'אוורל סקווי',
+    'Sequidot',
+    'Evorel 25',
+    'אוורל 25',
+    'Evorel 75',
+    'אוורל 75',
+    'Femoston 2/10',
+    'פמוסטון 2/10',
+    'Replens',
+    'רפלנס',
+    'Slynd',
+    'סלינד',
+    'Jaydess',
+    'ג׳יידס',
+    "ג'יידס",
+    'Microlut',
+    'מיקרולוט'
+  ];
+
+  // סריקה של כל קובצי המקור ב-src/ (למעט הערת התיעוד ב-drugArsenal.ts ובקוד הנרמול לאחור ב-defaults.ts)
+  function walkTsFiles(dir: string): string[] {
+    const out: string[] = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        out.push(...walkTsFiles(full));
+      } else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) {
+        out.push(full);
+      }
+    }
+    return out;
+  }
+
+  const srcFiles = walkTsFiles(path.join(rootDir, 'src'));
+  for (const filePath of srcFiles) {
+    const rel = path.relative(rootDir, filePath);
+    if (rel === 'src/clinical-engine/defaults.ts') continue; // מכיל מיפוי נרמול לתיקים ישנים
+    const rawContent = fs.readFileSync(filePath, 'utf8');
+    // הסרת הערות בלוק מתועדות לפני הבדיקה
+    const codeWithoutDocComments = rawContent.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const banned of bannedNonIsraeliTerms) {
+      assert(
+        !codeWithoutDocComments.includes(banned),
+        `Non-Israeli medication "${banned}" found in ${rel}! Only medications marketed in Israel are allowed.`
+      );
+    }
+  }
+}
+

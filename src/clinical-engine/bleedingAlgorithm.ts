@@ -23,7 +23,7 @@ export function evaluateInteractiveBmsEndometrialRisk(
   const autoUnopposedOrInsufficient =
     Boolean(contraEval.mirenaExpiredForMhtWarning) ||
     stage1Data.contraception.currentMethod === 'LOW_DOSE_IUS_KYLEENA' ||
-    stage1Data.contraception.currentMethod === 'POP_SLYND_CERAZETTE' ||
+    stage1Data.contraception.currentMethod === 'POP_CERAZETTE' ||
     Boolean(newlyStartedGlp1);
 
   const effectiveFlags: Required<BmsEndometrialCalculatorOverrides> = {

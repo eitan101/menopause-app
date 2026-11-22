@@ -457,7 +457,7 @@ export const FollowUpVisitDataStep: React.FC<FollowUpVisitDataStepProps> = ({
             {isOnNk3 && (
               <div className="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 text-xs space-y-2">
                 <label className="block font-bold text-indigo-950">
-                  ניטור אנזימי כבד (ALT / AST / בילירובין) תחת ויוזה / לינקואט (חובה בחודשים 1, 2, 3, 6, 9):
+                  ניטור אנזימי כבד (ALT / AST / בילירובין) תחת ויוזה (Veoza – חובה בחודשים 1, 2, 3, 6, 9):
                 </label>
                 <select
                   value={ctx.veozaAltAstNormal}
@@ -897,10 +897,10 @@ export const FollowUpVisitDataStep: React.FC<FollowUpVisitDataStepProps> = ({
                   >
                     <option value="NONE">ללא</option>
                     <option value="MIRENA_52MG">התקן מירנה 52 מ"ג</option>
-                    <option value="LOW_DOSE_IUS_KYLEENA">קיילינה</option>
+                    <option value="LOW_DOSE_IUS_KYLEENA">קיילינה / ג׳נס</option>
                     <option value="COPPER_IUD">התקן נחושת</option>
-                    <option value="POP_SLYND_CERAZETTE">גלולות פרוגסטרון בלבד</option>
-                    <option value="CHC_PILL_PATCH_RING">גלולות משולבות</option>
+                    <option value="POP_CERAZETTE">גלולות פרוגסטרון בלבד (סרזט / פומיניק / דיאמילה)</option>
+                    <option value="CHC_PILL_PATCH_RING">גלולות משולבות / אוורה / נובהרינג</option>
                   </select>
                 </div>
               </div>
