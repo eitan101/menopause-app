@@ -46,6 +46,7 @@ import { evaluateContraceptionAndMirena, evaluateSTRAWStage } from '../../clinic
 import {
   ContraceptionMethod,
   CyclePattern,
+  IndividualPriorTreatmentKey,
   MedicalHistoryHierarchical,
   MedicationHistoryHierarchical,
   PriorFailedTreatment,
@@ -62,15 +63,32 @@ interface Stage1ViewProps {
   onPrintPatientInstructions: () => void;
 }
 
-const PRIOR_TREATMENT_LABELS: Record<PriorFailedTreatment['treatmentKey'], string> = {
-  ESTROGEL_GEL: 'ג׳ל אסטרדיול (אסטרוג׳ל)',
-  EVOREL_PATCH: 'מדבקות אוורל 50/100 / אוורל קונטי',
-  UTROGESTAN_ORAL: 'אוטרוגסטן פומי',
-  MIRENA_IUS: 'התקן מירנה',
-  ORAL_FEMOSTON: 'פמוסטון 1/10 / פמוסטון קונטי / פרוגילוטון',
-  ORAL_COMBINED_NETA: 'אקטיבל / אוויאנה / נובופם / אנג׳ליק',
-  VEOZA_NK3: 'ויוזה (Veoza / Fezolinetant)',
-  SSRI_SNRI: 'ונלפקסין / ציפרלקס / SSRI-SNRI',
+const PRIOR_TREATMENT_LABELS: Record<IndividualPriorTreatmentKey, string> = {
+  ESTROGEL_GEL: 'אסטרוג׳ל (Estrogel – ג׳ל אסטרדיול עורי)',
+  EVOREL_50_100: 'מדבקות אוורל 50 / אוורל 100 (Evorel 50 / 100)',
+  EVOREL_CONTI: 'מדבקת אוורל קונטי משולבת (Evorel Conti)',
+  UTROGESTAN_ORAL: 'אוטרוגסטן (Utrogestan – פרוגסטרון מיקרוני)',
+  DUPHASTON_ORAL: 'דופסטון (Duphaston 10mg – דידרוגסטרון)',
+  MIRENA_IUS: 'התקן תוך-רחמי מירנה 52 מ"ג (Mirena)',
+  ESTROFEM_ORAL: 'אסטרופם (Estrofem 1mg / 2mg – אסטרדיול פומי)',
+  PROGYNOVA_ORAL: 'פרוגינובה (Progynova 2mg – אסטרדיול ולראט פומי)',
+  FEMOSTON_1_10: 'פמוסטון 1/10 מחזורי (Femoston 1/10)',
+  FEMOSTON_CONTI: 'פמוסטון קונטי רציף (Femoston Conti)',
+  PROGYLUTON_ORAL: 'פרוגילוטון מחזורי (Progyluton)',
+  ACTIVELLE_ORAL: 'אקטיבל רציף (Activelle 1mg / 0.5mg)',
+  EVIANA_ORAL: 'אוויאנה רציף במינון אולטרה-נמוך (Eviana 0.5mg / 0.1mg)',
+  NOVOFEM_ORAL: 'נובופם מחזורי (Novofem)',
+  ANGELIQ_ORAL: 'אנג׳ליק רציף (Angeliq – עם דרוספירנון)',
+  DUAVIVE_ORAL: 'דואביב ללא פרוגסטוגן (Duavive – CE/Bazedoxifene)',
+  LIVIAL_TIBOLONE: 'ליביאל (Livial 2.5mg – טיבולון)',
+  VEOZA_NK3: 'ויוזה (Veoza 45mg – חוסם NK3 לא-הורמונלי)',
+  VENLAFAXINE_SNRI: 'ונלפקסין / אפקסור (Venlafaxine – SNRI)',
+  ESCITALOPRAM_SSRI: 'אציטלופרם / ציפרלקס (Escitalopram – SSRI)',
+  GABAPENTIN_ORAL: 'גאבאפנטין (Gabapentin – לגלי חום ליליים)',
+  OXYBUTYNIN_ORAL: 'אוקסיבוטינין / נוביטרופן (Oxybutynin)',
+  VAGIFEM_LOCAL: 'וגיפם (Vagifem 10mcg – טבליות אסטרדיול נרתיקיות)',
+  OVESTIN_LOCAL: 'אובסטין (Ovestin – קרם/פתילות אסטריול נרתיקי)',
+  INTRAROSA_LOCAL: 'אינטררוזה (Intrarosa 6.5mg – פתילות פראסטרון נרתיקיות)',
   OTHER: 'טיפול אחר'
 };
 
@@ -102,7 +120,7 @@ export const Stage1View: React.FC<Stage1ViewProps> = ({
   onPrintPatientInstructions
 }) => {
   const [activeSymptomDomain, setActiveSymptomDomain] = useState<'ALL' | ImsSymptomDomainId>('ALL');
-  const [newFailedKey, setNewFailedKey] = useState<PriorFailedTreatment['treatmentKey']>('ORAL_FEMOSTON');
+  const [newFailedKey, setNewFailedKey] = useState<IndividualPriorTreatmentKey>('FEMOSTON_1_10');
   const [newFailedCategory, setNewFailedCategory] =
     useState<NonNullable<PriorFailedTreatment['stopReasonCategory']>>('INTOLERANCE_OR_ALLERGY');
   const [newFailedReason, setNewFailedReason] = useState('');
@@ -201,7 +219,7 @@ export const Stage1View: React.FC<Stage1ViewProps> = ({
           { href: '#sec-medications', label: '5. תרופות (היררכי)' },
           { href: '#sec-family', label: '6. משפחה וגנטיקה' },
           { href: '#sec-prevent', label: '7. מחשבון PREVENT וסיכונים' },
-          { href: '#sec-preferences', label: '8. העדפות וטיפולי עבר' },
+          { href: '#sec-preferences', label: '8. טיפולי עבר לגיל המעבר' },
           { href: '#sec-screening', label: '9. בדיקות סקר ומעבדה' },
           { href: '#sec-stage1-output', label: '10. פלט הנחיות למטופלת' }
         ].map((nav) => (
@@ -2152,77 +2170,11 @@ export const Stage1View: React.FC<Stage1ViewProps> = ({
               <Sliders className="w-5 h-5 text-teal-600" />
               <div>
                 <h2 className="text-base font-bold text-slate-800">
-                  8. העדפות המטופלת וטיפולי עבר שנוסו ונכשלו / הופסקו
+                  8. טיפולי עבר לגיל המעבר שנוסו והופסקו
                 </h2>
                 <p className="text-[11px] text-slate-500">
-                  משפיע ישירות על הדירוג והתיעדוף של אופציות הטיפול בשלב 2!
+                  בחירת תכשיר מועדף וצורת מתן מבוצעת ישירות בשלב בחירת הטיפול; כאן מתעדים כל תרופה שנוסתה בעבר בנפרד.
                 </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4 text-xs">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">גישת המטופלת לטיפול הורמונלי</label>
-                <select
-                  value={data.preferences.hormoneAttitude}
-                  onChange={(e) =>
-                    onChange({
-                      preferences: {
-                        ...data.preferences,
-                        hormoneAttitude: e.target.value as Stage1Data['preferences']['hormoneAttitude']
-                      }
-                    })
-                  }
-                  className="w-full p-2 border border-slate-300 rounded-lg bg-white"
-                >
-                  <option value="OPEN_TO_MHT">פתוחה לטיפול הורמונלי (MHT)</option>
-                  <option value="PREFERS_BODY_IDENTICAL">מעדיפה הורמונים זהים-ביולוגית (Body-Identical)</option>
-                  <option value="PREFERS_NON_HORMONAL">מעדיפה להימנע מהורמונים (תיעדוף לא-הורמונלי!)</option>
-                  <option value="UNDECIDED">מתלבטת – מעוניינת להשוות אפשרויות</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">צורת מתן מועדפת על המטופלת</label>
-                <select
-                  value={data.preferences.preferredRoute}
-                  onChange={(e) =>
-                    onChange({
-                      preferences: {
-                        ...data.preferences,
-                        preferredRoute: e.target.value as Stage1Data['preferences']['preferredRoute']
-                      }
-                    })
-                  }
-                  className="w-full p-2 border border-slate-300 rounded-lg bg-white"
-                >
-                  <option value="NO_PREFERENCE">ללא העדפה מוקדמת</option>
-                  <option value="TRANSDERMAL_GEL">ג׳ל עורי יומי</option>
-                  <option value="TRANSDERMAL_PATCH">מדבקה דו-שבועית</option>
-                  <option value="MIRENA_BASED">מבוסס התקן מירנה + אסטרוגן</option>
-                  <option value="ORAL_TABLET">טבליה פומית יומית</option>
-                  <option value="LOCAL_VAGINAL_ONLY">טיפול נרתיקי מקומי בלבד</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">העדפה לגבי דמם ווסתי/גמילה</label>
-                <select
-                  value={data.preferences.bleedingPreference}
-                  onChange={(e) =>
-                    onChange({
-                      preferences: {
-                        ...data.preferences,
-                        bleedingPreference: e.target.value as Stage1Data['preferences']['bleedingPreference']
-                      }
-                    })
-                  }
-                  className="w-full p-2 border border-slate-300 rounded-lg bg-white"
-                >
-                  <option value="NO_PREFERENCE">ללא העדפה</option>
-                  <option value="PREFER_BLEED_FREE">מעדיפה להימנע מדימום ככל שניתן</option>
-                  <option value="CYCLIC_ACCEPTABLE">מקבלת דמם גמילה חודשי צפוי</option>
-                </select>
               </div>
             </div>
 
@@ -2234,8 +2186,8 @@ export const Stage1View: React.FC<Stage1ViewProps> = ({
               <div className="flex flex-col sm:flex-row flex-wrap gap-2">
                 <select
                   value={newFailedKey}
-                  onChange={(e) => setNewFailedKey(e.target.value as PriorFailedTreatment['treatmentKey'])}
-                  className="p-2 border border-slate-300 rounded-lg bg-white sm:w-56"
+                  onChange={(e) => setNewFailedKey(e.target.value as IndividualPriorTreatmentKey)}
+                  className="p-2 border border-slate-300 rounded-lg bg-white sm:w-72"
                 >
                   {Object.entries(PRIOR_TREATMENT_LABELS).map(([k, label]) => (
                     <option key={k} value={k}>
@@ -2317,7 +2269,7 @@ export const Stage1View: React.FC<Stage1ViewProps> = ({
             </div>
 
             <FreeTextPhysicianBox
-              label="הערות על חששות המטופלת, ציפיות והעדפות נוספות"
+              label="הערות על חששות המטופלת, ציפיות ודגשים לביקור"
               value={data.preferences.notes}
               placeholder="למשל: חוששת מסרטן שד בעקבות כתבה שקראה, מבקשת להתחיל במינון נמוך..."
               onChange={(val) => onChange({ preferences: { ...data.preferences, notes: val } })}

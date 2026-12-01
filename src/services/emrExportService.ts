@@ -3,7 +3,7 @@ import { summarizeSymptoms } from '../clinical-engine/imsSymptoms';
 import { calculateAhaPreventRisk, calculateVteRisk } from '../clinical-engine/riskCalculators';
 import { evaluateContraceptionAndMirena, evaluateSTRAWStage } from '../clinical-engine/strawStaging';
 import { formulateTreatment } from '../clinical-engine/treatmentEngine';
-import { PatientRecord } from '../clinical-engine/types';
+import { PatientRecord, resolveOptionActiveProducts } from '../clinical-engine/types';
 
 export function generateEmrSummary(record: PatientRecord): string {
   const p = record.stage1;
@@ -81,10 +81,14 @@ export function generateEmrSummary(record: PatientRecord): string {
       recs.rankedOptions[0];
 
     if (chosenOption) {
+      const resolvedProd = resolveOptionActiveProducts(chosenOption, record.selectedPlan);
+      const subLabel = resolvedProd.activeSubOption
+        ? ` [${resolvedProd.activeSubOption.labelHebrew}]`
+        : '';
       lines.push(
-        `אופציה שנבחרה: ${chosenOption.titleHebrew} (${chosenOption.israeliProductsSummary.primaryAgent}${
-          chosenOption.israeliProductsSummary.secondaryProgestogenOrMonitor
-            ? ` + ${chosenOption.israeliProductsSummary.secondaryProgestogenOrMonitor}`
+        `אופציה שנבחרה: ${chosenOption.titleHebrew}${subLabel} (${resolvedProd.primaryAgent}${
+          resolvedProd.secondaryProgestogenOrMonitor
+            ? ` + ${resolvedProd.secondaryProgestogenOrMonitor}`
             : ''
         })`
       );

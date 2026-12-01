@@ -209,7 +209,10 @@ export function evaluateFollowUpDecisionSuite(input: FollowUpEvaluationInput): F
   const residualVms = (followUpSymptoms['1']?.severity || 0) >= 2;
   const suboptimalControl = delta.unresolvedHighPriorityCount > 0 || residualVms;
 
-  const currentOptId = selectedPlan?.selectedPrimaryOptionId;
+  const currentOptId =
+    selectedPlan?.selectedPrimaryOptionId === 'opt_transdermal_patch_regimen'
+      ? 'opt_transdermal_gel_body_identical'
+      : selectedPlan?.selectedPrimaryOptionId;
   const stillEligibleCurrent = baseRecsForRegimen.rankedOptions.find((o) => o.id === currentOptId);
   const hasUterus = !effectiveStage1.hadHysterectomy || effectiveStage1.medicalHistory.hadEndometriosis;
 

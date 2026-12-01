@@ -199,18 +199,43 @@ export interface FamilyHistoryData {
 
 export type PriorStopCategory = 'INTOLERANCE_OR_ALLERGY' | 'SUBOPTIMAL_EFFICACY';
 
+export type IndividualPriorTreatmentKey =
+  | 'ESTROGEL_GEL'
+  | 'EVOREL_50_100'
+  | 'EVOREL_CONTI'
+  | 'UTROGESTAN_ORAL'
+  | 'DUPHASTON_ORAL'
+  | 'MIRENA_IUS'
+  | 'ESTROFEM_ORAL'
+  | 'PROGYNOVA_ORAL'
+  | 'FEMOSTON_1_10'
+  | 'FEMOSTON_CONTI'
+  | 'PROGYLUTON_ORAL'
+  | 'ACTIVELLE_ORAL'
+  | 'EVIANA_ORAL'
+  | 'NOVOFEM_ORAL'
+  | 'ANGELIQ_ORAL'
+  | 'DUAVIVE_ORAL'
+  | 'LIVIAL_TIBOLONE'
+  | 'VEOZA_NK3'
+  | 'VENLAFAXINE_SNRI'
+  | 'ESCITALOPRAM_SSRI'
+  | 'GABAPENTIN_ORAL'
+  | 'OXYBUTYNIN_ORAL'
+  | 'VAGIFEM_LOCAL'
+  | 'OVESTIN_LOCAL'
+  | 'INTRAROSA_LOCAL'
+  | 'OTHER';
+
+export type LegacyPriorTreatmentKey =
+  | 'ORAL_COMBINED_NETA'
+  | 'ORAL_FEMOSTON'
+  | 'EVOREL_PATCH'
+  | 'SSRI_SNRI';
+
 export interface PriorFailedTreatment {
   id: string;
-  treatmentKey:
-    | 'ORAL_COMBINED_NETA'     // אקטיבל / אוויאנה / נובופם / אנג'ליק
-    | 'ORAL_FEMOSTON'          // פמוסטון / פמוסטון קונטי / פרוגילוטון
-    | 'EVOREL_PATCH'           // מדבקות אוורל 50/100 / אוורל קונטי
-    | 'ESTROGEL_GEL'           // ג'ל אסטרוג'ל
-    | 'UTROGESTAN_ORAL'        // אוטרוגסטן פומי
-    | 'MIRENA_IUS'             // מירנה
-    | 'VEOZA_NK3'              // ויוזה
-    | 'SSRI_SNRI'              // ונלפקסין / SSRI
-    | 'OTHER';
+  treatmentKey: IndividualPriorTreatmentKey | LegacyPriorTreatmentKey;
   customName: string;
   reasonStopped: string;
   /**
@@ -365,6 +390,8 @@ export interface CompletenessGateResult {
   warnings: string[];
   basketRecommendations: string[];
   patientInstructions: string[];
+  firedGateRules?: import('./explain/traceTypes').FiredVetoRecord[];
+  firedContraindicationRules?: import('./explain/traceTypes').FiredVetoRecord[];
 }
 
 export type RegimenType =
@@ -390,6 +417,16 @@ export type FollowUpMedicationAction =
   | 'ADD_LOCAL_TREATMENT'
   | 'TAPER_OR_STOP';
 
+export interface TreatmentSubOption {
+  id: string;
+  labelHebrew: string;
+  routeLabelHebrew?: string;
+  primaryAgent: string;
+  secondaryProgestogenOrMonitor?: string;
+  scheduleHebrew: string;
+  patientHowToTakeHebrew: string[];
+}
+
 export interface TreatmentOptionCard {
   id: string;
   category: 'HORMONAL_SYSTEMIC' | 'NON_HORMONAL_SYSTEMIC';
@@ -405,11 +442,54 @@ export interface TreatmentOptionCard {
     secondaryProgestogenOrMonitor?: string;
     scheduleHebrew: string;
   };
+  subOptions?: TreatmentSubOption[];
   prosHebrew: string[];
   consHebrew: string[];
   tailoredMatchReasons: string[];
   patientHowToTakeHebrew: string[];
   monitoringNotesHebrew?: string;
+}
+
+export function resolveOptionActiveProducts(
+  card: TreatmentOptionCard,
+  selectedPlan?: SelectedTreatmentPlan
+): {
+  activeSubOption?: TreatmentSubOption;
+  routeLabelHebrew: string;
+  primaryAgent: string;
+  secondaryProgestogenOrMonitor?: string;
+  scheduleHebrew: string;
+  patientHowToTakeHebrew: string[];
+} {
+  if (!card.subOptions || card.subOptions.length === 0) {
+    return {
+      routeLabelHebrew: card.routeLabelHebrew,
+      primaryAgent: card.israeliProductsSummary.primaryAgent,
+      secondaryProgestogenOrMonitor: card.israeliProductsSummary.secondaryProgestogenOrMonitor,
+      scheduleHebrew: card.israeliProductsSummary.scheduleHebrew,
+      patientHowToTakeHebrew: card.patientHowToTakeHebrew
+    };
+  }
+
+  // תמיכה גם ב-id של כרטיס מעקב fu_continue_<id>
+  const baseCardId = card.id.startsWith('fu_continue_')
+    ? card.id.replace('fu_continue_', '')
+    : card.id;
+  const preferredSubId =
+    selectedPlan?.selectedSubOptionByCardId?.[card.id] ||
+    selectedPlan?.selectedSubOptionByCardId?.[baseCardId];
+
+  const activeSub =
+    card.subOptions.find((s) => s.id === preferredSubId) || card.subOptions[0];
+
+  return {
+    activeSubOption: activeSub,
+    routeLabelHebrew: activeSub.routeLabelHebrew || card.routeLabelHebrew,
+    primaryAgent: activeSub.primaryAgent,
+    secondaryProgestogenOrMonitor: activeSub.secondaryProgestogenOrMonitor,
+    scheduleHebrew: activeSub.scheduleHebrew,
+    patientHowToTakeHebrew: activeSub.patientHowToTakeHebrew
+  };
 }
 
 export interface LocalGsmOption {
@@ -482,6 +562,7 @@ export interface HolisticCareSuite {
 
 export interface SelectedTreatmentPlan {
   selectedPrimaryOptionId: string;
+  selectedSubOptionByCardId?: Record<string, string>; // בחירת תת-אופציה בכרטיס מאוחד (למשל Estrogel מול Evorel)
   selectedGsmOptionIds: string[];          // בחירה מרובה של תוספות מקומיות (למשל וגיפם + תכשירי לחות!)
   selectedComplementaryIds?: string[];     // טיפולים משלימים מוכחים שנבחרו (CBT, היפנוזה קלינית, מיינדפולנס, דיקור)
   includeTestosterone: boolean;            // מופרד לחלוטין מטיפול מקומי ל-GSM (ומיועד לשלב המעקב לאחר מיצוי E2+GSM)
@@ -513,6 +594,7 @@ export interface Stage2Recommendations {
   patientExpectationPoints: string[];
   followUpIntervalMonths: number;
   emrSummaryText: string;
+  decisionTrace?: import('./explain/traceTypes').DecisionTrace;
 }
 
 export interface BmsEndometrialCalculatorOverrides {

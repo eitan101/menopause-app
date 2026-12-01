@@ -10,6 +10,7 @@ import {
   FileCheck2,
   Filter,
   Flame,
+  HelpCircle,
   MessageSquarePlus,
   Pill,
   Printer,
@@ -21,6 +22,8 @@ import {
   Trash2
 } from 'lucide-react';
 import { getEligibleArsenalForPatient } from '../../clinical-engine/data/drugArsenal';
+import { DoctorQaTabMode } from '../../clinical-engine/explain/questionParser';
+import { PrimaryOptionId } from '../../clinical-engine/explain/traceTypes';
 import { buildStage2PatientInstructions } from '../../clinical-engine/patientInstructionsBuilder';
 import { formulateTreatment } from '../../clinical-engine/treatmentEngine';
 import {
@@ -28,9 +31,11 @@ import {
   SelectedTreatmentPlan,
   Stage1Data,
   TimestampedNote,
-  TreatmentOptionCard
+  TreatmentOptionCard,
+  resolveOptionActiveProducts
 } from '../../clinical-engine/types';
 import { generateEmrSummary } from '../../services/emrExportService';
+import { DoctorExplainDrawer } from '../common/DoctorExplainDrawer';
 import { PatientOutputCard } from '../common/PatientOutputCard';
 
 interface Stage2ViewProps {
@@ -74,13 +79,24 @@ export const Stage2View: React.FC<Stage2ViewProps> = ({
   const [noteInput, setNoteInput] = useState('');
   const [arsenalQuery, setArsenalQuery] = useState('');
   const [copiedEmr, setCopiedEmr] = useState(false);
+  const [explainModal, setExplainModal] = useState<{
+    isOpen: boolean;
+    mode: DoctorQaTabMode;
+    optionId?: PrimaryOptionId;
+  }>({
+    isOpen: false,
+    mode: 'WHY_OPTION'
+  });
 
   // תוכנית פעילה – בחירה מרובה של תוספות מקומיות (selectedGsmOptionIds) וטסטוסטרון מופרד!
   const defaultGsmIds = recs.localGsmOptions.filter((l) => l.recommended).map((l) => l.id);
+  const normalizedRequestedId =
+    selectedPlan?.selectedPrimaryOptionId === 'opt_transdermal_patch_regimen'
+      ? 'opt_transdermal_gel_body_identical'
+      : selectedPlan?.selectedPrimaryOptionId;
   const activeOptionId =
-    selectedPlan?.selectedPrimaryOptionId &&
-    recs.rankedOptions.some((o) => o.id === selectedPlan.selectedPrimaryOptionId)
-      ? selectedPlan.selectedPrimaryOptionId
+    normalizedRequestedId && recs.rankedOptions.some((o) => o.id === normalizedRequestedId)
+      ? normalizedRequestedId
       : recs.rankedOptions[0]?.id || '';
 
   const defaultComplementaryIds = recs.holisticCare.complementaryTherapies
@@ -129,6 +145,18 @@ export const Stage2View: React.FC<Stage2ViewProps> = ({
     onSelectPlan({
       ...currentPlan,
       selectedPrimaryOptionId: opt.id,
+      selectedAtIso: new Date().toISOString()
+    });
+  };
+
+  const handleSelectSubOption = (opt: TreatmentOptionCard, subId: string) => {
+    onSelectPlan({
+      ...currentPlan,
+      selectedPrimaryOptionId: opt.id,
+      selectedSubOptionByCardId: {
+        ...(currentPlan.selectedSubOptionByCardId || {}),
+        [opt.id]: subId
+      },
       selectedAtIso: new Date().toISOString()
     });
   };
@@ -232,6 +260,14 @@ export const Stage2View: React.FC<Stage2ViewProps> = ({
           <div className="flex flex-wrap gap-2 shrink-0">
             <button
               type="button"
+              onClick={() => setExplainModal({ isOpen: true, mode: 'WHY_OPTION' })}
+              className="flex items-center gap-1.5 bg-teal-500/30 hover:bg-teal-500/45 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl border border-teal-300/50 transition"
+            >
+              <HelpCircle className="w-4 h-4 text-teal-100" />
+              <span>למה הומלץ? (תחקור כללים)</span>
+            </button>
+            <button
+              type="button"
               onClick={handleCopyEmr}
               className="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-4 py-2.5 rounded-xl border border-white/20 transition"
             >
@@ -328,6 +364,7 @@ export const Stage2View: React.FC<Stage2ViewProps> = ({
             const isSelected = currentPlan.selectedPrimaryOptionId === opt.id;
             const badge = badgeStyles[opt.suitabilityBadge];
             const globalRank = recs.rankedOptions.findIndex((o) => o.id === opt.id) + 1;
+            const resolvedProd = resolveOptionActiveProducts(opt, currentPlan);
 
             return (
               <div
@@ -351,7 +388,7 @@ export const Stage2View: React.FC<Stage2ViewProps> = ({
                             : 'bg-teal-50 text-teal-800 border-teal-200'
                         }`}
                       >
-                        {opt.category === 'NON_HORMONAL_SYSTEMIC' ? 'לא-הורמונלי' : opt.routeLabelHebrew}
+                        {opt.category === 'NON_HORMONAL_SYSTEMIC' ? 'לא-הורמונלי' : resolvedProd.routeLabelHebrew}
                       </span>
                       <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badge.cls}`}>
                         {badge.label}
@@ -364,21 +401,45 @@ export const Stage2View: React.FC<Stage2ViewProps> = ({
                     <p className="text-xs text-slate-500 mt-0.5">{opt.subtitleHebrew}</p>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                    {opt.subOptions && opt.subOptions.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-1.5 pb-2 mb-1 border-b border-slate-200">
+                        <span className="text-[11px] font-bold text-slate-600">
+                          בחירת תכשיר בכרטיס:
+                        </span>
+                        {opt.subOptions.map((sub) => {
+                          const isSubActive = resolvedProd.activeSubOption?.id === sub.id;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => handleSelectSubOption(opt, sub.id)}
+                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                                isSubActive
+                                  ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
+                                  : 'bg-white text-slate-700 border-slate-300 hover:border-teal-400 hover:bg-teal-50'
+                              }`}
+                            >
+                              {isSubActive ? `✓ ${sub.labelHebrew}` : sub.labelHebrew}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                     <div>
                       <strong className="text-slate-800">תכשיר עיקרי: </strong>
-                      <span className="text-slate-700">{opt.israeliProductsSummary.primaryAgent}</span>
+                      <span className="text-slate-700">{resolvedProd.primaryAgent}</span>
                     </div>
-                    {opt.israeliProductsSummary.secondaryProgestogenOrMonitor && (
+                    {resolvedProd.secondaryProgestogenOrMonitor && (
                       <div>
                         <strong className="text-slate-800">הגנת רירית / ניטור נלווה: </strong>
                         <span className="text-teal-900 font-semibold">
-                          {opt.israeliProductsSummary.secondaryProgestogenOrMonitor}
+                          {resolvedProd.secondaryProgestogenOrMonitor}
                         </span>
                       </div>
                     )}
                     <div className="text-[11px] text-slate-500">
-                      <strong>משטר נטילה:</strong> {opt.israeliProductsSummary.scheduleHebrew}
+                      <strong>משטר נטילה:</strong> {resolvedProd.scheduleHebrew}
                     </div>
                   </div>
 
@@ -423,18 +484,34 @@ export const Stage2View: React.FC<Stage2ViewProps> = ({
                   ) : (
                     <span />
                   )}
-                  <button
-                    type="button"
-                    onClick={() => handleChooseOption(opt)}
-                    className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition ${
-                      isSelected
-                        ? 'bg-teal-700 text-white shadow-sm'
-                        : 'bg-slate-100 hover:bg-teal-50 text-slate-800 hover:text-teal-900 border border-slate-300'
-                    }`}
-                  >
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>{isSelected ? 'אופציה זו נבחרה כטיפול ✓' : 'בחר באופציה זו'}</span>
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExplainModal({
+                          isOpen: true,
+                          mode: 'WHY_OPTION',
+                          optionId: opt.id as PrimaryOptionId
+                        })
+                      }
+                      className="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-indigo-800 flex items-center gap-1 transition"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      <span>למה {opt.rankScore}%?</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleChooseOption(opt)}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shrink-0 transition ${
+                        isSelected
+                          ? 'bg-teal-700 text-white shadow-sm'
+                          : 'bg-slate-100 hover:bg-teal-50 text-slate-800 hover:text-teal-900 border border-slate-300'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>{isSelected ? 'אופציה זו נבחרה כטיפול ✓' : 'בחר באופציה זו'}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             );
@@ -699,19 +776,22 @@ export const Stage2View: React.FC<Stage2ViewProps> = ({
             </div>
           </div>
 
-          {chosenOption && (
-            <div className="p-3 rounded-xl bg-teal-50 border border-teal-200">
-              <div className="font-bold text-teal-950">
-                האופציה שנבחרה: {chosenOption.titleHebrew} ({chosenOption.routeLabelHebrew})
+          {chosenOption && (() => {
+            const resolvedChosen = resolveOptionActiveProducts(chosenOption, currentPlan);
+            return (
+              <div className="p-3 rounded-xl bg-teal-50 border border-teal-200">
+                <div className="font-bold text-teal-950">
+                  האופציה שנבחרה: {chosenOption.titleHebrew} ({resolvedChosen.routeLabelHebrew})
+                </div>
+                <div className="text-[11px] text-slate-700 mt-0.5">
+                  {resolvedChosen.primaryAgent}
+                  {resolvedChosen.secondaryProgestogenOrMonitor
+                    ? ` + ${resolvedChosen.secondaryProgestogenOrMonitor}`
+                    : ''}
+                </div>
               </div>
-              <div className="text-[11px] text-slate-700 mt-0.5">
-                {chosenOption.israeliProductsSummary.primaryAgent}
-                {chosenOption.israeliProductsSummary.secondaryProgestogenOrMonitor
-                  ? ` + ${chosenOption.israeliProductsSummary.secondaryProgestogenOrMonitor}`
-                  : ''}
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           <div>
             <label className="block font-bold text-slate-700 mb-2">
@@ -902,6 +982,17 @@ export const Stage2View: React.FC<Stage2ViewProps> = ({
           <ArrowLeft className="w-4 h-4" />
         </button>
       </div>
+
+      {recs.decisionTrace && (
+        <DoctorExplainDrawer
+          isOpen={explainModal.isOpen}
+          onClose={() => setExplainModal((prev) => ({ ...prev, isOpen: false }))}
+          stage1Data={stage1Data}
+          decisionTrace={recs.decisionTrace}
+          initialMode={explainModal.mode}
+          initialOptionId={explainModal.optionId}
+        />
+      )}
     </div>
   );
 };

@@ -27,6 +27,7 @@ import {
 import {
   ContraceptionMethod,
   CyclePattern,
+  IndividualPriorTreatmentKey,
   MedicalHistoryHierarchical,
   MedicationHistoryHierarchical,
   PatientIntakeSubmission,
@@ -66,15 +67,32 @@ const PATIENT_FREQUENCY_LABELS: Record<Score0To4, string> = {
   4: '4 - 4 פעמים ומעלה ביום'
 };
 
-const PRIOR_TREATMENT_PATIENT_LABELS: Record<PriorFailedTreatment['treatmentKey'], string> = {
-  ESTROGEL_GEL: 'ג׳ל אסטרוגן למריחה על העור (אסטרוג׳ל)',
-  EVOREL_PATCH: 'מדבקות הורמונליות לעור (אוורל 50/100 / אוורל קונטי)',
-  UTROGESTAN_ORAL: 'כדורי פרוגסטרון (אוטרוגסטן)',
-  MIRENA_IUS: 'התקן רחמי מירנה',
-  ORAL_FEMOSTON: 'כדורי פמוסטון 1/10 / פמוסטון קונטי / פרוגילוטון',
-  ORAL_COMBINED_NETA: 'כדורים משולבים (אקטיבל / אוויאנה / נובופם / אנג׳ליק)',
-  VEOZA_NK3: 'כדורי ויוזה (Veoza – טיפול לא-הורמונלי לגלי חום)',
-  SSRI_SNRI: 'טיפול תרופתי למצב רוח / גלי חום (ציפרלקס / ונלפקסין וכד׳)',
+const PRIOR_TREATMENT_PATIENT_LABELS: Record<IndividualPriorTreatmentKey, string> = {
+  ESTROGEL_GEL: 'אסטרוג׳ל (Estrogel – ג׳ל אסטרוגן למריחה על העור)',
+  EVOREL_50_100: 'מדבקות אוורל 50 / אוורל 100 (Evorel 50 / 100)',
+  EVOREL_CONTI: 'מדבקת אוורל קונטי משולבת (Evorel Conti)',
+  UTROGESTAN_ORAL: 'כדורי אוטרוגסטן (Utrogestan – פרוגסטרון)',
+  DUPHASTON_ORAL: 'כדורי דופסטון (Duphaston 10mg)',
+  MIRENA_IUS: 'התקן רחמי מירנה (Mirena)',
+  ESTROFEM_ORAL: 'כדורי אסטרופם (Estrofem)',
+  PROGYNOVA_ORAL: 'כדורי פרוגינובה (Progynova)',
+  FEMOSTON_1_10: 'כדורי פמוסטון 1/10 (Femoston 1/10)',
+  FEMOSTON_CONTI: 'כדורי פמוסטון קונטי (Femoston Conti)',
+  PROGYLUTON_ORAL: 'כדורי פרוגילוטון (Progyluton)',
+  ACTIVELLE_ORAL: 'כדורי אקטיבל (Activelle)',
+  EVIANA_ORAL: 'כדורי אוויאנה (Eviana)',
+  NOVOFEM_ORAL: 'כדורי נובופם (Novofem)',
+  ANGELIQ_ORAL: 'כדורי אנג׳ליק (Angeliq)',
+  DUAVIVE_ORAL: 'כדורי דואביב (Duavive)',
+  LIVIAL_TIBOLONE: 'כדורי ליביאל (Livial)',
+  VEOZA_NK3: 'כדורי ויוזה (Veoza – לא-הורמונלי לגלי חום)',
+  VENLAFAXINE_SNRI: 'ונלפקסין / אפקסור (Venlafaxine)',
+  ESCITALOPRAM_SSRI: 'ציפרלקס / אציטלופרם (Escitalopram)',
+  GABAPENTIN_ORAL: 'כדורי גאבאפנטין (Gabapentin)',
+  OXYBUTYNIN_ORAL: 'אוקסיבוטינין / נוביטרופן (Oxybutynin)',
+  VAGIFEM_LOCAL: 'טבליות נרתיקיות וגיפם (Vagifem)',
+  OVESTIN_LOCAL: 'קרם / פתילות נרתיקיות אובסטין (Ovestin)',
+  INTRAROSA_LOCAL: 'פתילות נרתיקיות אינטררוזה (Intrarosa)',
   OTHER: 'טיפול אחר (תרופתי או טבעי)'
 };
 
@@ -142,7 +160,7 @@ export const PatientQuestionnaireApp: React.FC = () => {
 
   const [activeSymptomDomain, setActiveSymptomDomain] = useState<'ALL' | ImsSymptomDomainId>('ALL');
   const [showOptionalBloodValues, setShowOptionalBloodValues] = useState(false);
-  const [newPriorKey, setNewPriorKey] = useState<PriorFailedTreatment['treatmentKey']>('ORAL_FEMOSTON');
+  const [newPriorKey, setNewPriorKey] = useState<IndividualPriorTreatmentKey>('FEMOSTON_1_10');
   const [newPriorStopCategory, setNewPriorStopCategory] =
     useState<NonNullable<PriorFailedTreatment['stopReasonCategory']>>('INTOLERANCE_OR_ALLERGY');
   const [newPriorReason, setNewPriorReason] = useState('');
@@ -2193,79 +2211,28 @@ export const PatientQuestionnaireApp: React.FC = () => {
         </section>
 
         {/* ================================================================= */}
-        {/* סעיף 8: העדפות אישיות, טיפולי עבר ושאלות לרופאה */}
+        {/* סעיף 8: ניסיון טיפולי קודם ושאלות לרופאה */}
         {/* ================================================================= */}
         <section className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h3 className="text-base font-bold text-slate-900">
-              8. העדפות אישיות, ניסיון קודם ושאלות לקראת הפגישה
+              8. ניסיון טיפולי קודם ושאלות לקראת הפגישה
             </h3>
             <p className="text-xs text-slate-500">
-              מה שחשוב לך שיילקח בחשבון כשנחשוב יחד בביקור
+              על אפשרויות הטיפול וההעדפות נדבר ונחליט יחד בביקור עצמו
             </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">
-                מה התחושה הכללית שלך לגבי אפשרויות טיפול כרגע?
-              </label>
-              <select
-                value={data.preferences.hormoneAttitude}
-                onChange={(e) =>
-                  updateData({
-                    preferences: {
-                      ...data.preferences,
-                      hormoneAttitude: e.target
-                        .value as Stage1Data['preferences']['hormoneAttitude']
-                    }
-                  })
-                }
-                className="w-full p-2.5 border border-slate-300 rounded-xl bg-white"
-              >
-                <option value="UNDECIDED">מתלבטת – רוצה לשמוע ולהבין את האפשרויות בביקור</option>
-                <option value="OPEN_TO_MHT">פתוחה לשקול טיפול הורמונלי מתאים</option>
-                <option value="PREFERS_BODY_IDENTICAL">מעדיפה הורמונים זהים ביולוגית (Body-Identical)</option>
-                <option value="PREFERS_NON_HORMONAL">מעדיפה להימנע מהורמונים ולשמוע על חלופות לא-הורמונליות</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block font-bold text-slate-700 mb-1">
-                האם יש לך העדפה לצורת נטילה (במידה שייבחר טיפול)?
-              </label>
-              <select
-                value={data.preferences.preferredRoute}
-                onChange={(e) =>
-                  updateData({
-                    preferences: {
-                      ...data.preferences,
-                      preferredRoute: e.target.value as Stage1Data['preferences']['preferredRoute']
-                    }
-                  })
-                }
-                className="w-full p-2.5 border border-slate-300 rounded-xl bg-white"
-              >
-                <option value="NO_PREFERENCE">אין העדפה מוקדמת – נתאים בביקור</option>
-                <option value="TRANSDERMAL_GEL">מעדיפה ג׳ל למריחה יומית על העור</option>
-                <option value="TRANSDERMAL_PATCH">מעדיפה מדבקה עורית (פעמיים בשבוע)</option>
-                <option value="ORAL_TABLET">מעדיפה כדור פומי</option>
-                <option value="MIRENA_BASED">מעדיפה שילוב עם התקן מירנה</option>
-                <option value="LOCAL_VAGINAL_ONLY">מעוניינת בטיפול מקומי נרתיקי בלבד</option>
-              </select>
-            </div>
           </div>
 
           {/* טיפולי עבר לגיל המעבר */}
           <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-2.5 text-xs">
             <div className="font-bold text-slate-800">
-              האם ניסית בעבר טיפול לתסמיני גיל המעבר שהופסק או לא עזר מספיק? (אופציונלי)
+              האם ניסית בעבר טיפול לתסמיני גיל המעבר שהופסק או לא עזר מספיק? (אופציונלי – כל תרופה בנפרד)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <select
                 value={newPriorKey}
                 onChange={(e) =>
-                  setNewPriorKey(e.target.value as PriorFailedTreatment['treatmentKey'])
+                  setNewPriorKey(e.target.value as IndividualPriorTreatmentKey)
                 }
                 className="p-2 border rounded-lg bg-white"
               >

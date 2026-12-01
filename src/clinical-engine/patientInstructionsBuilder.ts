@@ -11,7 +11,8 @@ import {
   Stage1Data,
   Stage2Recommendations,
   TestosteroneHsddOption,
-  TreatmentOptionCard
+  TreatmentOptionCard,
+  resolveOptionActiveProducts
 } from './types';
 
 export interface PatientInstructionsOutput {
@@ -161,8 +162,12 @@ export function buildStage2PatientInstructions(
   const bullets: string[] = [];
 
   if (chosenPrimary) {
-    bullets.push(`הטיפול הסיסטמי שנבחר עבורך: ${chosenPrimary.titleHebrew}.`);
-    for (const howTo of chosenPrimary.patientHowToTakeHebrew) {
+    const resolvedPrimary = resolveOptionActiveProducts(chosenPrimary, selectedPlan);
+    const subSuffix = resolvedPrimary.activeSubOption
+      ? ` [תכשיר שנבחר: ${resolvedPrimary.activeSubOption.labelHebrew}]`
+      : '';
+    bullets.push(`הטיפול הסיסטמי שנבחר עבורך: ${chosenPrimary.titleHebrew}${subSuffix}.`);
+    for (const howTo of resolvedPrimary.patientHowToTakeHebrew) {
       bullets.push(howTo);
     }
   }
@@ -215,6 +220,7 @@ export function buildStage3PatientInstructions(
   visitInput: {
     updatedRegimenText: string;
     selectedOption?: TreatmentOptionCard;
+    selectedPlan?: SelectedTreatmentPlan;
     selectedGsmOptions?: LocalGsmOption[];
     selectedComplementaryIds?: string[];
     includeTestosterone?: boolean;
@@ -233,7 +239,11 @@ export function buildStage3PatientInstructions(
   bullets.push(`הנחיית המשך/עדכון הטיפול: ${visitInput.updatedRegimenText}`);
 
   if (visitInput.selectedOption) {
-    for (const step of visitInput.selectedOption.patientHowToTakeHebrew) {
+    const resolvedStep3 = resolveOptionActiveProducts(
+      visitInput.selectedOption,
+      visitInput.selectedPlan
+    );
+    for (const step of resolvedStep3.patientHowToTakeHebrew) {
       bullets.push(step);
     }
   }

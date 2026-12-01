@@ -9,6 +9,7 @@ import {
   Clock,
   Copy,
   Flame,
+  HelpCircle,
   LineChart,
   MessageSquarePlus,
   Pill,
@@ -20,18 +21,22 @@ import {
   Trash2
 } from 'lucide-react';
 import { getEligibleArsenalForPatient } from '../../clinical-engine/data/drugArsenal';
+import { DoctorQaTabMode } from '../../clinical-engine/explain/questionParser';
+import { PrimaryOptionId } from '../../clinical-engine/explain/traceTypes';
 import {
   ClinicalVisit,
   PatientRecord,
   SelectedTreatmentPlan,
   TimestampedNote,
-  TreatmentOptionCard
+  TreatmentOptionCard,
+  resolveOptionActiveProducts
 } from '../../clinical-engine/types';
 import {
   evaluateUnifiedVisit,
   resolveUnderlyingPrimaryOptionId
 } from '../../clinical-engine/visitWorkflowEngine';
 import { generateEmrSummary } from '../../services/emrExportService';
+import { DoctorExplainDrawer } from '../common/DoctorExplainDrawer';
 import { PatientOutputCard } from '../common/PatientOutputCard';
 import { FullActiveTreatmentCard } from './FullActiveTreatmentCard';
 
@@ -84,6 +89,31 @@ export const VisitAssessmentAndPlanStep: React.FC<VisitAssessmentAndPlanStepProp
   const [arsenalQuery, setArsenalQuery] = useState('');
   const [noteInput, setNoteInput] = useState('');
   const [copiedEmr, setCopiedEmr] = useState(false);
+  const [explainModal, setExplainModal] = useState<{
+    isOpen: boolean;
+    mode: DoctorQaTabMode;
+    optionId?: PrimaryOptionId;
+  }>({
+    isOpen: false,
+    mode: 'WHY_OPTION'
+  });
+
+  const openExplainForCard = (cardId: string, mode: DoctorQaTabMode = 'WHY_OPTION') => {
+    const resolvedId = (
+      isInitial
+        ? cardId
+        : resolveUnderlyingPrimaryOptionId(cardId, previousVisit?.selectedPlan?.selectedPrimaryOptionId)
+    ) as PrimaryOptionId;
+    const validId =
+      evalRes.stage2Recs.decisionTrace && resolvedId in evalRes.stage2Recs.decisionTrace.options
+        ? resolvedId
+        : undefined;
+    setExplainModal({
+      isOpen: true,
+      mode,
+      optionId: validId
+    });
+  };
 
   const currentPlan = evalRes.effectiveSelectedPlan;
   const isInitial = evalRes.isInitialVisit;
@@ -120,6 +150,42 @@ export const VisitAssessmentAndPlanStep: React.FC<VisitAssessmentAndPlanStepProp
         selectedPlan: {
           ...currentPlan,
           selectedPrimaryOptionId: underlyingId,
+          selectedAtIso: new Date().toISOString()
+        }
+      });
+    }
+  };
+
+  const handleSelectSubOption = (card: TreatmentOptionCard, subId: string) => {
+    const baseCardId = card.id.startsWith('fu_continue_')
+      ? card.id.replace('fu_continue_', '')
+      : card.id;
+    const nextSubMap = {
+      ...(currentPlan.selectedSubOptionByCardId || {}),
+      [card.id]: subId,
+      [baseCardId]: subId
+    };
+    if (isInitial) {
+      onUpdateVisit({
+        selectedPlan: {
+          ...currentPlan,
+          selectedPrimaryOptionId: card.id,
+          selectedSubOptionByCardId: nextSubMap,
+          selectedAtIso: new Date().toISOString()
+        }
+      });
+    } else {
+      const underlyingId = resolveUnderlyingPrimaryOptionId(
+        card.id,
+        previousVisit?.selectedPlan?.selectedPrimaryOptionId
+      );
+      onUpdateVisit({
+        selectedFollowUpOptionCardId: card.id,
+        followUpMedicationAction: card.followUpActionType || 'SWITCH_DRUG_OR_ROUTE',
+        selectedPlan: {
+          ...currentPlan,
+          selectedPrimaryOptionId: underlyingId,
+          selectedSubOptionByCardId: nextSubMap,
           selectedAtIso: new Date().toISOString()
         }
       });
@@ -272,6 +338,14 @@ export const VisitAssessmentAndPlanStep: React.FC<VisitAssessmentAndPlanStepProp
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             <button
               type="button"
+              onClick={() => setExplainModal({ isOpen: true, mode: 'WHY_OPTION' })}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-extrabold transition"
+            >
+              <HelpCircle className="w-3.5 h-3.5 text-indigo-700" />
+              <span>למה הומלץ? (תחקור כללים ומה-אם)</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setCategoryFilter('ALL')}
               className={`px-3 py-1.5 rounded-xl border font-bold ${
                 categoryFilter === 'ALL'
@@ -310,6 +384,7 @@ export const VisitAssessmentAndPlanStep: React.FC<VisitAssessmentAndPlanStepProp
         <div className="space-y-3.5">
           {visibleOptions.map((opt, idx) => {
             const isSelected = evalRes.chosenCard?.id === opt.id;
+            const resolvedProd = resolveOptionActiveProducts(opt, currentPlan);
             return (
               <div
                 key={opt.id}
@@ -342,7 +417,7 @@ export const VisitAssessmentAndPlanStep: React.FC<VisitAssessmentAndPlanStepProp
                           : 'מותנה / קו שני'}
                       </span>
                       <span className="text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">
-                        {opt.routeLabelHebrew}
+                        {resolvedProd.routeLabelHebrew}
                       </span>
                     </div>
                     <h3 className="text-sm sm:text-base font-extrabold text-slate-900">
@@ -351,33 +426,76 @@ export const VisitAssessmentAndPlanStep: React.FC<VisitAssessmentAndPlanStepProp
                     <p className="text-xs text-slate-600">{opt.subtitleHebrew}</p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleSelectOptionCard(opt);
-                    }}
-                    className={`px-4 py-2 rounded-xl text-xs font-extrabold transition shrink-0 ${
-                      isSelected
-                        ? 'bg-teal-700 text-white shadow-sm'
-                        : 'bg-slate-100 hover:bg-teal-100 text-slate-800'
-                    }`}
-                  >
-                    {isSelected ? 'נבחר לתוכנית הטיפול ✓' : 'בחרי אפשרות זו'}
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openExplainForCard(opt.id, 'WHY_OPTION');
+                      }}
+                      className="px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 text-indigo-800 flex items-center gap-1 transition"
+                    >
+                      <HelpCircle className="w-3.5 h-3.5" />
+                      <span>למה {opt.rankScore}%?</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSelectOptionCard(opt);
+                      }}
+                      className={`px-4 py-2 rounded-xl text-xs font-extrabold transition shrink-0 ${
+                        isSelected
+                          ? 'bg-teal-700 text-white shadow-sm'
+                          : 'bg-slate-100 hover:bg-teal-100 text-slate-800'
+                      }`}
+                    >
+                      {isSelected ? 'נבחר לתוכנית הטיפול ✓' : 'בחרי אפשרות זו'}
+                    </button>
+                  </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs space-y-1 mb-3">
+                <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs space-y-1.5 mb-3">
+                  {opt.subOptions && opt.subOptions.length > 1 && (
+                    <div
+                      className="flex flex-wrap items-center gap-1.5 pb-2 mb-1 border-b border-slate-100"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <span className="text-[11px] font-bold text-slate-600">
+                        בחירת תכשיר בכרטיס:
+                      </span>
+                      {opt.subOptions.map((sub) => {
+                        const isSubActive = resolvedProd.activeSubOption?.id === sub.id;
+                        return (
+                          <button
+                            key={sub.id}
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSelectSubOption(opt, sub.id);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                              isSubActive
+                                ? 'bg-teal-700 text-white border-teal-700 shadow-xs'
+                                : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-teal-400 hover:bg-teal-50'
+                            }`}
+                          >
+                            {isSubActive ? `✓ ${sub.labelHebrew}` : sub.labelHebrew}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                   <div>
                     <strong className="text-teal-900">תכשירים בישראל ומינון: </strong>
-                    <span>{opt.israeliProductsSummary.primaryAgent}</span>
-                    {opt.israeliProductsSummary.secondaryProgestogenOrMonitor && (
-                      <span> + {opt.israeliProductsSummary.secondaryProgestogenOrMonitor}</span>
+                    <span>{resolvedProd.primaryAgent}</span>
+                    {resolvedProd.secondaryProgestogenOrMonitor && (
+                      <span> + {resolvedProd.secondaryProgestogenOrMonitor}</span>
                     )}
                   </div>
                   <div className="text-slate-600">
                     <strong>אופן מתן: </strong>
-                    {opt.israeliProductsSummary.scheduleHebrew}
+                    {resolvedProd.scheduleHebrew}
                   </div>
                 </div>
 
@@ -832,6 +950,17 @@ export const VisitAssessmentAndPlanStep: React.FC<VisitAssessmentAndPlanStepProp
           <span>+ פתיחת ביקור המשך חדש (ביקור #{(record.visits?.length || 1) + 1})</span>
         </button>
       </div>
+
+      {evalRes.stage2Recs.decisionTrace && (
+        <DoctorExplainDrawer
+          isOpen={explainModal.isOpen}
+          onClose={() => setExplainModal((prev) => ({ ...prev, isOpen: false }))}
+          stage1Data={evalRes.effectiveClinicalData}
+          decisionTrace={evalRes.stage2Recs.decisionTrace}
+          initialMode={explainModal.mode}
+          initialOptionId={explainModal.optionId}
+        />
+      )}
     </div>
   );
 };

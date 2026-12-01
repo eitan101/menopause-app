@@ -25,7 +25,8 @@ import {
   Stage2Recommendations,
   TestosteroneHsddOption,
   TimestampedNote,
-  TreatmentOptionCard
+  TreatmentOptionCard,
+  resolveOptionActiveProducts
 } from './types';
 
 export function deepCloneStage1(data: Stage1Data): Stage1Data {
@@ -133,7 +134,7 @@ export const CHANGED_DOMAIN_LABELS: Record<ChangedDomainKey, string> = {
   MEDICATIONS: 'תרופות קבועות ותוספים',
   FAMILY_HISTORY: 'היסטוריה משפחתית וגנטיקה',
   SCREENING_LABS: 'בדיקות סקר ומעבדה (ממוגרפיה, פאפ, דם, PREVENT)',
-  PREFERENCES: 'העדפות המטופלת'
+  PREFERENCES: 'טיפולי עבר והערות'
 };
 
 // זיהוי אוטומטי אילו תחומי נתונים שונו בביקור הנוכחי לעומת הביקור הקודם
@@ -335,20 +336,27 @@ export function resolveUnderlyingPrimaryOptionId(
   selectedCardId: string | undefined,
   previousPrimaryOptionId?: string
 ): string {
-  if (!selectedCardId) return previousPrimaryOptionId || '';
+  const normalizedPrev =
+    previousPrimaryOptionId === 'opt_transdermal_patch_regimen'
+      ? 'opt_transdermal_gel_body_identical'
+      : previousPrimaryOptionId;
+  if (!selectedCardId) return normalizedPrev || '';
   if (selectedCardId.startsWith('fu_continue_')) {
-    return selectedCardId.replace('fu_continue_', '');
+    const rawId = selectedCardId.replace('fu_continue_', '');
+    return rawId === 'opt_transdermal_patch_regimen' ? 'opt_transdermal_gel_body_identical' : rawId;
   }
   if (selectedCardId === 'fu_escalate_transdermal_dose') {
     return 'opt_transdermal_gel_body_identical';
   }
   if (selectedCardId === 'fu_reduce_estrogen_dose') {
-    return previousPrimaryOptionId || 'opt_transdermal_gel_body_identical';
+    return normalizedPrev || 'opt_transdermal_gel_body_identical';
   }
   if (selectedCardId === 'fu_taper_gradual_stop') {
     return '';
   }
-  return selectedCardId;
+  return selectedCardId === 'opt_transdermal_patch_regimen'
+    ? 'opt_transdermal_gel_body_identical'
+    : selectedCardId;
 }
 
 export interface UnifiedVisitEvaluation {
@@ -399,10 +407,14 @@ export function evaluateUnifiedVisit(
     const recs = formulateTreatment(data);
     const stage1TestsOutput = buildStage1PatientInstructions(data);
 
+    const requestedInitialId =
+      visit.selectedPlan?.selectedPrimaryOptionId === 'opt_transdermal_patch_regimen'
+        ? 'opt_transdermal_gel_body_identical'
+        : visit.selectedPlan?.selectedPrimaryOptionId;
+
     const defaultPrimaryId =
-      visit.selectedPlan?.selectedPrimaryOptionId &&
-      recs.rankedOptions.some((o) => o.id === visit.selectedPlan?.selectedPrimaryOptionId)
-        ? visit.selectedPlan.selectedPrimaryOptionId
+      requestedInitialId && recs.rankedOptions.some((o) => o.id === requestedInitialId)
+        ? requestedInitialId
         : recs.rankedOptions[0]?.id || '';
 
     const defaultGsmIds = recs.localGsmOptions.filter((l) => l.recommended).map((l) => l.id);
@@ -431,6 +443,9 @@ export function evaluateUnifiedVisit(
     const chosenCard = recs.rankedOptions.find(
       (o) => o.id === effectiveSelectedPlan.selectedPrimaryOptionId
     );
+    const resolvedChosenInitial = chosenCard
+      ? resolveOptionActiveProducts(chosenCard, effectiveSelectedPlan)
+      : undefined;
 
     const requiredTests: string[] = [...gate.patientInstructions];
     if (chosenCard?.monitoringNotesHebrew) {
@@ -457,12 +472,12 @@ export function evaluateUnifiedVisit(
       actionTakenLabelHebrew: ACTION_LABELS_HEBREW.INITIAL_START,
       primarySystemicOptionId: chosenCard?.id || '',
       primarySystemicTitle: chosenCard ? chosenCard.titleHebrew : 'ללא טיפול תרופתי סיסטמי',
-      primarySystemicProductAndSchedule: chosenCard
-        ? `${chosenCard.israeliProductsSummary.primaryAgent}${
-            chosenCard.israeliProductsSummary.secondaryProgestogenOrMonitor
-              ? ` + ${chosenCard.israeliProductsSummary.secondaryProgestogenOrMonitor}`
+      primarySystemicProductAndSchedule: resolvedChosenInitial
+        ? `${resolvedChosenInitial.primaryAgent}${
+            resolvedChosenInitial.secondaryProgestogenOrMonitor
+              ? ` + ${resolvedChosenInitial.secondaryProgestogenOrMonitor}`
               : ''
-          } (${chosenCard.israeliProductsSummary.scheduleHebrew})`
+          } (${resolvedChosenInitial.scheduleHebrew})`
         : 'ללא תכשיר סיסטמי',
       localGsmSummaries: chosenGsmSummaries,
       testosteroneSummary: undefined,
@@ -601,8 +616,14 @@ export function evaluateUnifiedVisit(
       ? prevEval.effectiveSelectedPlan.customRegimenOverrideText
       : undefined;
 
+  const subOptionsMap = {
+    ...(prevEval.effectiveSelectedPlan.selectedSubOptionByCardId || {}),
+    ...(visit.selectedPlan?.selectedSubOptionByCardId || {})
+  };
+
   const effectiveSelectedPlan: SelectedTreatmentPlan = {
     selectedPrimaryOptionId: underlyingPrimaryId,
+    selectedSubOptionByCardId: subOptionsMap,
     selectedGsmOptionIds: gsmIds,
     selectedComplementaryIds: compIds,
     includeTestosterone,
@@ -659,17 +680,22 @@ export function evaluateUnifiedVisit(
     primaryTitle = chosenCard.titleHebrew;
     primaryProductSchedule = `${customOverride} (${chosenCard.israeliProductsSummary.scheduleHebrew})`;
   } else if (activeUnderlyingOption) {
+    const resolvedUnderlying = resolveOptionActiveProducts(
+      activeUnderlyingOption,
+      effectiveSelectedPlan
+    );
     primaryTitle = activeUnderlyingOption.titleHebrew;
-    primaryProductSchedule = `${activeUnderlyingOption.israeliProductsSummary.primaryAgent}${
-      activeUnderlyingOption.israeliProductsSummary.secondaryProgestogenOrMonitor
-        ? ` + ${activeUnderlyingOption.israeliProductsSummary.secondaryProgestogenOrMonitor}`
+    primaryProductSchedule = `${resolvedUnderlying.primaryAgent}${
+      resolvedUnderlying.secondaryProgestogenOrMonitor
+        ? ` + ${resolvedUnderlying.secondaryProgestogenOrMonitor}`
         : ''
-    } (${activeUnderlyingOption.israeliProductsSummary.scheduleHebrew})`;
+    } (${resolvedUnderlying.scheduleHebrew})`;
   } else if (chosenCard) {
+    const resolvedChosen = resolveOptionActiveProducts(chosenCard, effectiveSelectedPlan);
     primaryTitle = chosenCard.titleHebrew;
-    primaryProductSchedule = `${chosenCard.israeliProductsSummary.primaryAgent}${
-      chosenCard.israeliProductsSummary.secondaryProgestogenOrMonitor
-        ? ` + ${chosenCard.israeliProductsSummary.secondaryProgestogenOrMonitor}`
+    primaryProductSchedule = `${resolvedChosen.primaryAgent}${
+      resolvedChosen.secondaryProgestogenOrMonitor
+        ? ` + ${resolvedChosen.secondaryProgestogenOrMonitor}`
         : ''
     }`;
   }
@@ -718,6 +744,7 @@ export function evaluateUnifiedVisit(
   const patientInstructionsOutput = buildStage3PatientInstructions(suite.effectiveStage1, {
     updatedRegimenText: updatedRegimenSummaryLine,
     selectedOption: chosenCard,
+    selectedPlan: effectiveSelectedPlan,
     selectedGsmOptions: chosenGsmObjs,
     selectedComplementaryIds: compIds,
     includeTestosterone,

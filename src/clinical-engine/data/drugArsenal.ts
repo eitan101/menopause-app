@@ -1,6 +1,8 @@
-import { evaluateCompletenessGate } from '../completenessGate';
-import { checkDrugInteractions } from '../drugInteractions';
-import { calculateAhaPreventRisk, calculateVteRisk } from '../riskCalculators';
+import { buildClinicalContext } from '../context/buildClinicalContext';
+import {
+  evaluateArsenalDrugsWithTrace,
+  resolveTablesAndRoute
+} from '../rules/routeAndDrugVetoRules';
 import { Stage1Data } from '../types';
 
 export interface IsraeliDrugItem {
@@ -161,14 +163,28 @@ export const ISRAELI_DRUG_ARSENAL: IsraeliDrugItem[] = [
   },
   {
     id: 'activelle_eviana_novofem',
-    brandName: 'Activelle (1/0.5) / Eviana (0.5/0.1) / Novofem (1/1)',
-    hebrewName: 'אקטיבל / אוויאנה (רציף) / נובופם (ציקלי)',
+    brandName: 'Activelle (1/0.5) / Eviana (0.5/0.1)',
+    hebrewName: 'אקטיבל / אוויאנה (טבליה משולבת רציפה לפוסט-מנופאוזה)',
     category: 'COMBINED_ORAL',
-    activeIngredients: '17β-Estradiol + Norethisterone Acetate (NETA)',
+    activeIngredients: '17β-Estradiol + Norethisterone Acetate (NETA) – Continuous Combined',
     route: 'ORAL',
-    dosingSchedule: 'טבליה אחת ביום ברצף (Eviana מינון אולטרה-נמוך 0.5 מ"ג; Activelle 1 מ"ג רציף; Novofem 1 מ"ג ציקלי).',
-    clinicalAdvantages: 'שליטה מצוינת בדימומים בפוסט-מנופאוזה (NETA מייצב היטב את הרירית); Eviana מאפשרת מינון פומי אולטרה-נמוך.',
-    cautionsAndContraindications: 'מתן פומי + פרוגסטין סינתטי (NETA) – אינו קו ראשון בסיכון VTE/קרדיו-וסקולרי.'
+    dosingSchedule:
+      'טבליה אחת ביום ברצף ללא הפסקה בפוסט-מנופאוזה (>12 חודשי אל-ווסת): Eviana במינון אולטרה-נמוך (0.5/0.1 מ"ג) או Activelle במינון תקני (1/0.5 מ"ג).',
+    clinicalAdvantages:
+      'שליטה מצוינת בדימומים בפוסט-מנופאוזה (NETA מייצב היטב את הרירית); Eviana מאפשרת מינון פומי אולטרה-נמוך.',
+    cautionsAndContraindications:
+      'מיועד לפוסט-מנופאוזה בלבד (>12 חודשים מהווסת)! מתן פומי + פרוגסטין סינתטי (NETA) – אינו קו ראשון בסיכון VTE/קרדיו-וסקולרי.'
+  },
+  {
+    id: 'novofem',
+    brandName: 'Novofem (1mg E2 / 1mg NETA Sequential)',
+    hebrewName: 'נובופם (טבליה משולבת ציקלית לפרי-מנופאוזה)',
+    category: 'COMBINED_ORAL',
+    activeIngredients: '17β-Estradiol 1mg (16 days) + Estradiol 1mg / NETA 1mg (12 days)',
+    route: 'ORAL',
+    dosingSchedule: 'טבליה אחת ביום ברצף (אריזה מדורגת בת 28 יום) לנשים בפרי-מנופאוזה (<12 חודשי אל-ווסת).',
+    clinicalAdvantages: 'משטר פומי ציקלי מסודר לפרי-מנופאוזה המונע הכתמות בלתי צפויות.',
+    cautionsAndContraindications: 'גורם לדמם גמילה חודשי צפוי; מתן פומי – אסור בסיכון VTE מוגבר או BMI ≥30.'
   },
   {
     id: 'angeliq',
@@ -315,131 +331,13 @@ export const ISRAELI_DRUG_ARSENAL: IsraeliDrugItem[] = [
   }
 ];
 
-// סינון קשיח של פורמולריום התרופות כך שיוצגו אך ורק תכשירים מתאימים שלא נפסלו רפואית עבור המטופלת!
+// סינון קשיח של פורמולריום התרופות באמצעות מנוע הכללים המאוחד (Single Source of Truth משותף עם treatmentEngine ו-DecisionTrace)
 export function getEligibleArsenalForPatient(
   data: Stage1Data,
   options?: { includeStage3FollowUpDrugs?: boolean }
 ): IsraeliDrugItem[] {
-  const gate = evaluateCompletenessGate(data);
-  const vte = calculateVteRisk(data);
-  const prevent = calculateAhaPreventRisk(data);
-  const interactions = checkDrugInteractions(data);
-
-  const mhtBlocked = gate.systemicMhtContraindicated || prevent.mhtTrafficLight === 'RED';
-  const mandatoryTransdermal =
-    vte.mandatoryTransdermal ||
-    data.bmi >= 30 ||
-    data.medicalHistory.migraineWithAura ||
-    data.medicalHistory.hypertriglyceridemiaOver200 ||
-    data.medicalHistory.fattyLiverOrGallstones ||
-    data.medicalHistory.malabsorptionOrBariatricSurgery ||
-    interactions.some((i) => i.forcesTransdermalEstrogen) ||
-    data.age >= 60 ||
-    prevent.mhtTrafficLight === 'POST_EVENT' ||
-    data.medicalHistory.diabetesStatus === 'DIABETES' ||
-    data.medicalHistory.hypertensionStatus === 'UNCONTROLLED';
-
-  const liverBlocked = data.medicalHistory.activeLiverDiseaseOrPorphyria || data.lftStatus === 'ABNORMAL';
-  const ckdOrAceArb =
-    data.medicalHistory.chronicKidneyDiseaseOrSolitaryKidney ||
-    data.medications.takingAceArbOrPotassiumSparing;
-  const isPostmenopausalOver1Year =
-    data.cyclePattern === 'AMENORRHEA_OVER_12_MONTHS' || data.monthsSinceLastPeriod >= 12 || data.hadBsoOrRrso;
-
-  // פסילה קשיחה חלה רק על תכשירים שהופסקו בשל תופעות לוואי / אי-סבילות / אלרגיה (ולא בשל תגובה חלקית בלבד במינון קבוע!)
-  const hardDisqualifiedKeys = new Set(
-    data.preferences.priorFailedTreatments
-      .filter((f) => f.stopReasonCategory !== 'SUBOPTIMAL_EFFICACY')
-      .map((f) => f.treatmentKey)
-  );
-
-  return ISRAELI_DRUG_ARSENAL.filter((item) => {
-    // 1. אם MHT סיסטמי אסור – סנן את כל התכשירים ההורמונליים הסיסטמיים
-    if (
-      mhtBlocked &&
-      ['ESTROGEN_TRANSDERMAL', 'ESTROGEN_ORAL', 'PROGESTOGEN', 'COMBINED_TRANSDERMAL', 'COMBINED_ORAL', 'TSEC_TIBOLONE'].includes(
-        item.category
-      )
-    ) {
-      return false;
-    }
-
-    // 2. אם חובה מתן עורי – סנן כל אסטרוגן פומי ותכשירים משולבים פומיים/טיבולון
-    if (mandatoryTransdermal && ['ESTROGEN_ORAL', 'COMBINED_ORAL', 'TSEC_TIBOLONE'].includes(item.category)) {
-      return false;
-    }
-
-    // 3. אם כריתת רחם ללא אנדומטריוזיס – אין צורך להציג פרוגסטוגנים או משולבים עם פרוגסטין
-    const needsProg = !data.hadHysterectomy || data.medicalHistory.hadEndometriosis || Boolean(data.cervixConserved);
-    if (!needsProg && ['PROGESTOGEN', 'COMBINED_TRANSDERMAL', 'COMBINED_ORAL'].includes(item.category)) {
-      return false;
-    }
-
-    // 3ב. Evorel Conti (מדבקה משולבת רציפה) מיועדת לפוסט-מנופאוזה בלבד (>12 חודשים מהווסת)
-    if (item.id === 'evorel_conti' && !isPostmenopausalOver1Year) {
-      return false;
-    }
-
-    // 4. אלרגיה לבוטנים/סויה או אי-סבילות לאוטרוגסטן -> סנן אוטרוגסטן
-    if (
-      item.id === 'utrogestan' &&
-      (data.medicalHistory.peanutOrSoyAllergy || hardDisqualifiedKeys.has('UTROGESTAN_ORAL'))
-    ) {
-      return false;
-    }
-
-    // 5. רגישות לדבק מדבקות או פריחה ממדבקות -> סנן מדבקות
-    if (
-      item.route === 'TRANSDERMAL_PATCH' &&
-      (data.medicalHistory.patchAdhesiveSensitivity || hardDisqualifiedKeys.has('EVOREL_PATCH'))
-    ) {
-      return false;
-    }
-
-    // 6. כליה בודדת / CKD / ACEi-ARB -> סנן Angeliq
-    if (item.id === 'angeliq' && ckdOrAceArb) {
-      return false;
-    }
-
-    // 7. ליביאל מעל גיל 60 או פחות משנה מהווסת
-    if (item.id === 'livial' && (data.age >= 60 || data.monthsSinceLastPeriod < 12)) {
-      return false;
-    }
-
-    // 8. מחלת כבד או תפקודי כבד חריגים -> סנן ויוזה
-    if (item.id === 'veoza' && (liverBlocked || hardDisqualifiedKeys.has('VEOZA_NK3'))) {
-      return false;
-    }
-
-    // 9. סרטן שד / מעכבי ארומטאז / טמוקסיפן -> סנן Intrarosa וטסטוסטרון
-    if (
-      (data.medicalHistory.breastCancerHistory ||
-        data.medications.takingTamoxifen ||
-        data.medications.takingAromataseInhibitors) &&
-      (item.id === 'intrarosa' || item.id === 'testosterone_hsdd')
-    ) {
-      return false;
-    }
-    if (data.medications.takingAromataseInhibitors && item.id === 'vagifem_ovestin') {
-      return false;
-    }
-
-    // 10. טסטוסטרון עורי מיועד לשלב המעקב (שלב 3) לאחר מיצוי אסטרוגן + GSM, ולא כקו ראשון בשלב 2!
-    if (item.id === 'testosterone_hsdd') {
-      if (liverBlocked || !options?.includeStage3FollowUpDrugs) {
-        return false;
-      }
-    }
-
-    // 11. סינון תכשירים שנפסלו בשל אי-סבילות / תופעות לוואי קשות בעבר
-    if (item.id === 'femoston_family' && hardDisqualifiedKeys.has('ORAL_FEMOSTON')) return false;
-    if (item.id === 'activelle_eviana_novofem' && hardDisqualifiedKeys.has('ORAL_COMBINED_NETA')) return false;
-    if (item.id === 'mirena' && hardDisqualifiedKeys.has('MIRENA_IUS')) return false;
-    if (item.id === 'estrogel' && hardDisqualifiedKeys.has('ESTROGEL_GEL')) {
-      return false;
-    }
-    if (item.id === 'venlafaxine_escitalopram' && hardDisqualifiedKeys.has('SSRI_SNRI')) return false;
-
-    return true;
-  });
+  const ctx = buildClinicalContext(data);
+  const { resolved } = resolveTablesAndRoute(ctx);
+  const { eligibleDrugs } = evaluateArsenalDrugsWithTrace(ISRAELI_DRUG_ARSENAL, resolved, options);
+  return eligibleDrugs;
 }

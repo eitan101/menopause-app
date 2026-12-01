@@ -292,7 +292,7 @@ export function createDefaultDemoStage1Data(): Stage1Data {
     },
     preferences: {
       ...base.preferences,
-      hormoneAttitude: 'PREFERS_BODY_IDENTICAL',
+      hormoneAttitude: 'UNDECIDED',
       preferredRoute: 'NO_PREFERENCE'
     },
     mammographyStatus: 'UP_TO_DATE_NORMAL',
