@@ -7,6 +7,7 @@
     "dev": "vite",
     "test": "node scripts/run-tests.mjs",
     "rules:catalog": "node scripts/generate-rules-catalog.mjs",
+    "rules:pdf": "node scripts/generate-rules-review-pdf.mjs",
     "build": "tsc && vite build && node scripts/build-standalone.mjs",
     "preview": "vite preview"
   },
